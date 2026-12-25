@@ -1,270 +1,38 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flip Scanner Desk — $5,000 Plan</title>
-  <style>
-    :root {
-      --bg: #0b0e14; --panel: #121722; --panel-2: #181f2e; --border: #252f45;
-      --text: #e6edf7; --muted: #8b9bb4; --green: #00e676; --red: #ff5252;
-      --yellow: #ffd54f; --cyan: #00e5ff;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
-      font-size: 13px; line-height: 1.4; padding: 12px;
-    }
-    .topbar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 14px; margin-bottom: 12px;
-    }
-    .brand { font-size: 16px; font-weight: 700; color: var(--cyan); }
-    .clock-box { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .badge {
-      padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px;
-      background: var(--panel-2); border: 1px solid var(--border);
-    }
-    .badge.live { color: var(--green); border-color: rgba(0,230,118,.35); }
-    .badge.pre { color: var(--yellow); border-color: rgba(255,213,79,.35); }
-    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    input, select, button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 5px 8px; font-size: 12px;
-    }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--cyan); }
-    .grid { display: grid; gap: 12px; grid-template-columns: 1.35fr 1.65fr 1fr; }
-    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      overflow: hidden; display: flex; flex-direction: column;
-    }
-    .card-head {
-      background: var(--panel-2); border-bottom: 1px solid var(--border);
-      padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
-    }
-    .card-body { padding: 10px 12px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: right; }
-    th, td { padding: 7px 6px; border-bottom: 1px solid rgba(37,47,69,.6); white-space: nowrap; }
-    th { color: var(--muted); font-size: 11px; }
-    tr:hover td { background: rgba(0,229,255,.06); cursor: pointer; }
-    tr.active td { background: rgba(0,229,255,.12); }
-    .pos { color: var(--green); font-weight: 600; }
-    .neg { color: var(--red); font-weight: 600; }
-    .warn { color: var(--yellow); font-weight: 600; }
-    .radar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
-    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-    .stat .lbl { color: var(--muted); font-size: 11px; }
-    .stat .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
-    .progress { height: 3px; background: var(--panel-2); width: 100%; border-radius: 2px; overflow: hidden; margin-top: 6px; }
-    .progress > div { height: 100%; background: var(--cyan); width: 0%; transition: width .2s linear; }
-    .checklist label { display: flex; gap: 8px; align-items: center; padding: 5px 0; cursor: pointer; }
-    .note { color: var(--muted); font-size: 11px; margin-top: 6px; }
-    .tv-wrap { height: 340px; width: 100%; background: #0d121b; border-radius: 8px; overflow: hidden; }
-    .err { color: var(--yellow); font-size: 11px; margin-top: 6px; }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <div>
-      <div class="brand">⚡ Flip Scanner Desk (EMA 21 + VWAP)</div>
-      <div class="note">محفظة شخصية — جدول محاكاة للعرض والتنظيم مع شارت TradingView مدمج</div>
-    </div>
-    <div class="clock-box">
-      <span id="nyClock" class="badge">NY: --:--:--</span>
-      <span id="sessionBadge" class="badge pre">PRE-MARKET</span>
-      <span id="jedClock" class="badge">JED: --:--:--</span>
-    </div>
-    <div class="controls">
-      <label>المحفظة $ <input id="acctSize" type="number" value="5000" min="100" step="100" style="width:82px" /></label>
-      <label>المخاطرة % <input id="riskPct" type="number" value="1.5" min="0.25" max="10" step="0.25" style="width:62px" /></label>
-      <select id="refreshSec">
-        <option value="15">تحديث 15ث</option>
-        <option value="30" selected>تحديث 30ث</option>
-        <option value="60">تحديث 60ث</option>
-      </select>
-      <button type="button" onclick="tickData()">تحديث الآن</button>
-    </div>
-    <div class="progress"><div id="progBar"></div></div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <div class="card-head">
-        <span>🔥 قائمة المراقبة (Top Movers)</span>
-        <span style="font-size:11px;color:var(--muted)">اضغط على السهم لعرضه</span>
-      </div>
-      <div class="card-body">
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <input id="addSym" placeholder="أضف رمز مثل NVDA أو BTCUSDT" style="flex:1" />
-          <button type="button" onclick="addSymbol()">إضافة</button>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>الرمز</th><th>السعر</th><th>التغير %</th><th>RVOL</th><th>VWAP</th><th>EMA 21</th>
-            </tr>
-          </thead>
-          <tbody id="moversBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span id="activeTitle">📊 الشارت — CMRC (5m)</span>
-        <span id="tradeCounter" class="badge">الصفقات: B 0/3 | S 0/3</span>
-      </div>
-      <div class="card-body">
-        <div id="tvContainer" class="tv-wrap"></div>
-        <div id="tvNote" class="err"></div>
-        <div class="radar-grid">
-          <div class="stat"><div class="lbl">المخاطرة المسموحة للصفقة</div><div id="riskAmt" class="val pos">$75.00</div></div>
-          <div class="stat"><div class="lbl">أقصى خسارة يومية (4%)</div><div id="dailyMax" class="val neg">$200.00</div></div>
-          <div class="stat"><div class="lbl">وقف مقترح (مثال ATR)</div><div id="slStop" class="val warn">--</div></div>
-          <div class="stat"><div class="lbl">حجم الأسهم التقريبي</div><div id="shSize" class="val" style="color:var(--cyan)">--</div></div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-          <button type="button" onclick="incTrade('B')">+ تسجيل شراء</button>
-          <button type="button" onclick="incTrade('S')">+ تسجيل بيع</button>
-          <button type="button" onclick="resetTrades()">تصفير العداد</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span>✅ روتين قبل الافتتاح (30 دقيقة)</span></div>
-      <div class="card-body checklist">
-        <label><input type="checkbox" /> اختيار سهمين إلى 3 أسهم فقط عالية السيولة والـ RVOL</label>
-        <label><input type="checkbox" /> رسم أعلى وأدنى بريماركت (PM High / Low)</label>
-        <label><input type="checkbox" /> التأكد من أن السعر فوق VWAP و EMA 21 للشراء</label>
-        <label><input type="checkbox" /> عدم الدخول العشوائي في أول دقيقة افتتاح</label>
-        <label><input type="checkbox" /> ضبط وقف الخسارة قبل تنفيذ أمر الدخول</label>
-        <label><input type="checkbox" /> الالتزام بحد 3 صفقات يومياً كحد أقصى</label>
-        <div class="stat" style="margin-top:10px;">
-          <div class="lbl">ملاحظة خطة Flip</div>
-          <div class="note" style="color:var(--text);font-size:12px;">
-            اربط قرار الدخول الفعلي بـ <b>Algomatex (5m)</b> المباشر، ولا تعتمد على شارت متأخر 15 دقيقة في السكالبينغ السريع.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const symbols = [
-      { sym: "CMRC", tv: "NASDAQ:CMRC", price: 4.16, chg: 28.00, rvol: 41.3, vwap: true, ema: true, atr: 0.14 },
-      { sym: "NUCL", tv: "NASDAQ:NUCL", price: 3.54, chg: 48.12, rvol: 12.1, vwap: true, ema: true, atr: 0.12 },
-      { sym: "RGP",  tv: "NASDAQ:RGP",  price: 2.87, chg: 42.08, rvol: 9.8,  vwap: true, ema: false, atr: 0.10 },
-      { sym: "QXL",  tv: "NASDAQ:QXL",  price: 3.96, chg: 15.45, rvol: 8.7,  vwap: true, ema: true, atr: 0.08 },
-      { sym: "AXNX", tv: "NASDAQ:AXNX", price: 1.63, chg: 81.01, rvol: 706.2, vwap: true, ema: true, atr: 0.11 },
-      { sym: "CLRB", tv: "NASDAQ:CLRB", price: 1.20, chg: 105.66, rvol: 39.7, vwap: false, ema: false, atr: 0.09 },
-      { sym: "BTCUSDT", tv: "BINANCE:BTCUSDT", price: 49382, chg: 1.2, rvol: 1.4, vwap: false, ema: false, atr: 180 }
-    ];
-    let activeSym = symbols[0], buys = 0, sells = 0, elapsed = 0;
-
-    function updateClocks() {
+function updateClocks() {
       const now = new Date();
       const nyStr = now.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false });
       const jedStr = now.toLocaleTimeString("en-US", { timeZone: "Asia/Riyadh", hour12: false });
       document.getElementById("nyClock").textContent = "NY: " + nyStr;
       document.getElementById("jedClock").textContent = "JED: " + jedStr;
-      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+
+      const nyWeekday = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short"
+      }).format(now);
+
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+
       const nyH = Number(parts.find(p => p.type === "hour")?.value || 0);
       const nyM = Number(parts.find(p => p.type === "minute")?.value || 0);
       const mins = nyH * 60 + nyM;
       const b = document.getElementById("sessionBadge");
-      if (mins >= 570 && mins < 960) { b.textContent = "MARKET OPEN"; b.className = "badge live"; }
-      else if (mins >= 240 && mins < 570) { b.textContent = "PRE-MARKET"; b.className = "badge pre"; }
-      else { b.textContent = "AFTER / CLOSED"; b.className = "badge"; }
-    }
 
-    function loadTV(tvSym) {
-      const box = document.getElementById("tvContainer");
-      const note = document.getElementById("tvNote");
-      note.textContent = "";
-      box.innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=5&theme=dark&style=1&locale=ar_AE" style="width:100%;height:100%;border:0;" loading="lazy"></iframe>`;
-      box.querySelector("iframe").onerror = () => {
-        note.textContent = "تعذر تحميل شارت TradingView المدمج في هذا المتصفح (قد يكون بسبب مانع محتوى).";
-      };
+      if (nyWeekday === "Sat" || nyWeekday === "Sun") {
+        b.textContent = "WEEKEND / CLOSED";
+        b.className = "badge";
+      } else if (mins >= 570 && mins < 960) {
+        b.textContent = "MARKET OPEN";
+        b.className = "badge live";
+      } else if (mins >= 240 && mins < 570) {
+        b.textContent = "PRE-MARKET";
+        b.className = "badge pre";
+      } else {
+        b.textContent = "AFTER / CLOSED";
+        b.className = "badge";
+      }
     }
-
-    function renderTable() {
-      const body = document.getElementById("moversBody");
-      body.innerHTML = "";
-      symbols.forEach(s => {
-        const tr = document.createElement("tr");
-        if (s.sym === activeSym.sym) tr.className = "active";
-        tr.onclick = () => {
-          activeSym = s;
-          document.getElementById("activeTitle").textContent = `📊 الشارت — ${s.sym} (5m)`;
-          loadTV(s.tv); renderTable(); calcRisk();
-        };
-        tr.innerHTML = `
-          <td><b>${s.sym}</b></td>
-          <td>${s.price.toFixed(s.price < 2 ? 3 : 2)}</td>
-          <td class="${s.chg >= 0 ? 'pos' : 'neg'}">${s.chg >= 0 ? '+' : ''}${s.chg.toFixed(2)}%</td>
-          <td>${s.rvol}x</td>
-          <td class="${s.vwap ? 'pos' : 'neg'}">${s.vwap ? 'فوق' : 'تحت'}</td>
-          <td class="${s.ema ? 'pos' : 'neg'}">${s.ema ? 'فوق' : 'تحت'}</td>
-        `;
-        body.appendChild(tr);
-      });
-    }
-
-    function calcRisk() {
-      const acct = parseFloat(document.getElementById("acctSize").value) || 5000;
-      const pct = parseFloat(document.getElementById("riskPct").value) || 1.5;
-      const risk = acct * (pct / 100);
-      const stop = activeSym.atr * 1.2;
-      const shares = stop > 0 ? Math.floor(risk / stop) : 0;
-      document.getElementById("riskAmt").textContent = "$" + risk.toFixed(2);
-      document.getElementById("dailyMax").textContent = "$" + (acct * 0.04).toFixed(2);
-      document.getElementById("slStop").textContent = "$" + stop.toFixed(2);
-      document.getElementById("shSize").textContent = activeSym.sym.includes("BTC") ? "عقود / $" : `~${shares} سهم`;
-    }
-
-    function addSymbol() {
-      const raw = document.getElementById("addSym").value.trim().toUpperCase();
-      if (!raw) return;
-      const isCrypto = raw.endsWith("USDT");
-      symbols.unshift({ sym: raw, tv: isCrypto ? `BINANCE:${raw}` : raw, price: 1.00, chg: 0, rvol: 1.0, vwap: true, ema: true, atr: 0.05 });
-      document.getElementById("addSym").value = "";
-      renderTable();
-    }
-
-    function incTrade(side) {
-      if (side === "B" && buys < 3) buys++;
-      if (side === "S" && sells < 3) sells++;
-      document.getElementById("tradeCounter").textContent = `الصفقات: B ${buys}/3 | S ${sells}/3`;
-    }
-    function resetTrades() {
-      buys = 0; sells = 0;
-      document.getElementById("tradeCounter").textContent = `الصفقات: B 0/3 | S 0/3`;
-    }
-
-    function tickData() {
-      symbols.forEach(s => {
-        const delta = (Math.random() - 0.48) * (s.price * 0.008);
-        s.price = Math.max(0.01, s.price + delta);
-        s.chg += (Math.random() - 0.5) * 0.4;
-      });
-      renderTable(); calcRisk(); elapsed = 0;
-    }
-
-    document.getElementById("acctSize").oninput = calcRisk;
-    document.getElementById("riskPct").oninput = calcRisk;
-    updateClocks(); renderTable(); calcRisk(); loadTV(activeSym.tv);
-    setInterval(() => {
-      updateClocks();
-      const target = Number(document.getElementById("refreshSec").value) || 30;
-      elapsed++;
-      document.getElementById("progBar").style.width = Math.min(100, (elapsed / target) * 100) + "%";
-      if (elapsed >= target) tickData();
-    }, 1000);
-  </script>
-</body>
-</html>
