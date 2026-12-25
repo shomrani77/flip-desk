@@ -71,7 +71,7 @@
   <div class="topbar">
     <div>
       <div class="brand">⚡ Flip Scanner Desk (EMA 21 + VWAP)</div>
-      <div class="note">محفظة شخصية — جدول محاكاة للعرض والتنظيم مع شارت TradingView مدمج</div>
+      <div class="note">محفظة شخصية — يقرأ data.json تلقائياً مع احتياطي محلي وشارت TradingView مدمج</div>
     </div>
     <div class="clock-box">
       <span id="nyClock" class="badge">NY: --:--:--</span>
@@ -266,9 +266,25 @@
       renderTable(); calcRisk(); elapsed = 0;
     }
 
+    async function loadRemoteData() {
+      try {
+        const res = await fetch("./data.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.symbols) && data.symbols.length > 0) {
+          symbols.splice(0, symbols.length, ...data.symbols);
+          activeSym = symbols[0];
+          document.getElementById("activeTitle").textContent = `📊 الشارت — ${activeSym.sym} (5m)`;
+          renderTable();
+          calcRisk();
+          loadTV(activeSym.tv);
+        }
+      } catch (_) {}
+    }
+
     document.getElementById("acctSize").oninput = calcRisk;
     document.getElementById("riskPct").oninput = calcRisk;
-    updateClocks(); renderTable(); calcRisk(); loadTV(activeSym.tv);
+    updateClocks(); renderTable(); calcRisk(); loadTV(activeSym.tv); loadRemoteData();
     setInterval(() => {
       updateClocks();
       const target = Number(document.getElementById("refreshSec").value) || 30;
