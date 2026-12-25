@@ -1,36 +1,256 @@
 {
-  "updated_at": "2026-12-25T21:42:20.954454+00:00",
+  "updated_at": "2026-12-25T21:53:04.791890+00:00",
   "source": "market-screener",
   "symbols": [
     {
-      "sym": "CMRC",
-      "tv": "NASDAQ:CMRC",
-      "price": 4.16,
-      "chg": 28.0,
-      "rvol": 41.3,
-      "vwap": true,
-      "ema": true,
-      "atr": 0.14
-    },
-    {
-      "sym": "NUCL",
-      "tv": "NASDAQ:NUCL",
-      "price": 3.54,
-      "chg": 48.12,
-      "rvol": 12.1,
-      "vwap": true,
-      "ema": true,
-      "atr": 0.12
-    },
-    {
-      "sym": "BTCUSDT",
-      "tv": "BINANCE:BTCUSDT",
-      "price": 49382.0,
-      "chg": 1.2,
-      "rvol": 1.4,
+      "sym": "PBF",
+      "tv": "NASDAQ:PBF",
+      "price": 60.92,
+      "chg": -1.47,
+      "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 180.0
+      "atr": 1.218
+    },
+    {
+      "sym": "FIS",
+      "tv": "NASDAQ:FIS",
+      "price": 25.01,
+      "chg": 1.67,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.5
+    },
+    {
+      "sym": "KSS",
+      "tv": "NASDAQ:KSS",
+      "price": 21.98,
+      "chg": -3.17,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.44
+    },
+    {
+      "sym": "CTVA",
+      "tv": "NASDAQ:CTVA",
+      "price": 7.73,
+      "chg": 0.78,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.155
+    },
+    {
+      "sym": "PURR",
+      "tv": "NASDAQ:PURR",
+      "price": 8.46,
+      "chg": 1.08,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.169
+    },
+    {
+      "sym": "MRP",
+      "tv": "NASDAQ:MRP",
+      "price": 23.4,
+      "chg": -1.1,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.468
+    },
+    {
+      "sym": "BHF",
+      "tv": "NASDAQ:BHF",
+      "price": 28.43,
+      "chg": 1.21,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.569
+    },
+    {
+      "sym": "KEP",
+      "tv": "NASDAQ:KEP",
+      "price": 10.16,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.203
+    },
+    {
+      "sym": "TAP",
+      "tv": "NASDAQ:TAP",
+      "price": 36.72,
+      "chg": 1.05,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.734
+    },
+    {
+      "sym": "PBR",
+      "tv": "NASDAQ:PBR",
+      "price": 16.38,
+      "chg": 0.18,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.328
+    },
+    {
+      "sym": "ZIM",
+      "tv": "NASDAQ:ZIM",
+      "price": 33.33,
+      "chg": -0.92,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.667
+    },
+    {
+      "sym": "M",
+      "tv": "NASDAQ:M",
+      "price": 18.01,
+      "chg": -1.26,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.36
+    },
+    {
+      "sym": "RUN",
+      "tv": "NASDAQ:RUN",
+      "price": 8.21,
+      "chg": 3.27,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.164
+    },
+    {
+      "sym": "CMCSA",
+      "tv": "NASDAQ:CMCSA",
+      "price": 27.36,
+      "chg": 0.96,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.547
+    },
+    {
+      "sym": "AA",
+      "tv": "NASDAQ:AA",
+      "price": 35.89,
+      "chg": -0.5,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.718
+    },
+    {
+      "sym": "1060",
+      "tv": "TADAWUL:1060",
+      "price": 31.52,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.63
+    },
+    {
+      "sym": "1180",
+      "tv": "TADAWUL:1180",
+      "price": 36.08,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.722
+    },
+    {
+      "sym": "1010",
+      "tv": "TADAWUL:1010",
+      "price": 19.89,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.398
+    },
+    {
+      "sym": "1050",
+      "tv": "TADAWUL:1050",
+      "price": 18.35,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.367
+    },
+    {
+      "sym": "4030",
+      "tv": "TADAWUL:4030",
+      "price": 34.96,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.699
+    },
+    {
+      "sym": "5110",
+      "tv": "TADAWUL:5110",
+      "price": 15.79,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.316
+    },
+    {
+      "sym": "1150",
+      "tv": "TADAWUL:1150",
+      "price": 20.95,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.419
+    },
+    {
+      "sym": "1140",
+      "tv": "TADAWUL:1140",
+      "price": 19.9,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.398
+    },
+    {
+      "sym": "4300",
+      "tv": "TADAWUL:4300",
+      "price": 19.62,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.392
+    },
+    {
+      "sym": "2010",
+      "tv": "TADAWUL:2010",
+      "price": 48.38,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.968
     }
   ]
 }
