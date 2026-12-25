@@ -1,0 +1,9 @@
+{
+  "updated_at": "2026-12-26T12:00:00Z",
+  "source": "market-screener",
+  "symbols": [
+    { "sym": "CMRC", "tv": "NASDAQ:CMRC", "price": 4.16, "chg": 28.0, "rvol": 41.3, "vwap": true, "ema": true, "atr": 0.14 },
+    { "sym": "NUCL", "tv": "NASDAQ:NUCL", "price": 3.54, "chg": 48.12, "rvol": 12.1, "vwap": true, "ema": true, "atr": 0.12 },
+    { "sym": "BTCUSDT", "tv": "BINANCE:BTCUSDT", "price": 49382, "chg": 1.2, "rvol": 1.4, "vwap": false, "ema": false, "atr": 180 }
+  ]
+}
