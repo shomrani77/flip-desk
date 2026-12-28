@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>TASI Fundamental Desk</title>
   <style>
-    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --acc:#22c55e; --neg:#ef4444; }
+    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --acc:#22c55e; --neg:#ef4444; --link:#38bdf8; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
     header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; }
@@ -13,23 +13,32 @@
     .mut { color:var(--mut); font-size:13px; }
     input, select { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; }
     input { min-width:220px; }
-    .grid { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; align-items:start; }
+    .grid { display:grid; grid-template-columns:1.45fr 0.95fr; gap:14px; align-items:start; }
     @media (max-width:1050px) { .grid { grid-template-columns:1fr; } }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-    .chart-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:#0f172a; }
-    .chart-frame { width:100%; height:410px; border:0; display:block; background:#0b1220; }
-    .table-wrap { overflow:auto; max-height:520px; }
-    table { width:100%; border-collapse:collapse; min-width:780px; }
+    .table-wrap { overflow:auto; max-height:560px; }
+    table { width:100%; border-collapse:collapse; min-width:760px; }
     th, td { padding:9px 11px; border-bottom:1px solid var(--line); text-align:right; font-size:13.5px; white-space:nowrap; }
     th { background:#0f172a; color:var(--mut); position:sticky; top:0; z-index:1; }
     tbody tr { cursor:pointer; }
     tbody tr:hover { background:#16223b; }
     tbody tr.active { background:#1b2c4d; }
-    a { color:#38bdf8; text-decoration:none; }
+    a { color:var(--link); text-decoration:none; }
     .pos { color:var(--acc); font-weight:600; }
     .neg { color:var(--neg); font-weight:600; }
     .ltr { direction:ltr; unicode-bidi:isolate; text-align:left; }
-    .btn { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#0f172a; color:var(--txt); }
+    .btn { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#0f172a; color:var(--txt); display:inline-block; }
+    .btn-primary { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:600; padding:10px 14px; text-align:center; }
+    .panel { padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .kpi { background:#0b1220; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+    .kpi .lbl { color:var(--mut); font-size:12px; }
+    .kpi .val { font-size:16px; font-weight:700; margin-top:4px; }
+    .calc { background:#0b1220; border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .calc-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .calc label { font-size:12px; color:var(--mut); display:block; margin-bottom:4px; }
+    .calc input { width:100%; min-width:0; padding:7px 9px; }
+    .note { background:#0f172a; border-right:3px solid var(--link); padding:10px 12px; border-radius:8px; font-size:12.5px; color:var(--mut); line-height:1.6; }
   </style>
 </head>
 <body>
@@ -72,15 +81,42 @@
       </table>
     </div>
 
-    <div class="card">
-      <div class="chart-head">
-        <div>
-          <strong id="chartTitle">الشارت — اختر سهماً</strong>
-          <span class="mut" id="chartSub"></span>
-        </div>
-        <a id="chartExt" href="#" target="_blank" rel="noopener">فتح خارجي</a>
+    <div class="card panel">
+      <div>
+        <div class="mut" id="pSector">القطاع</div>
+        <h2 id="pTitle" style="margin:2px 0 0;font-size:20px;">اختر سهماً</h2>
+        <div class="ltr mut" id="pName" style="margin-top:4px;"></div>
       </div>
-      <iframe id="tvFrame" class="chart-frame" src="about:blank" loading="lazy"></iframe>
+
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">السعر</div><div class="val" id="kPrice">—</div></div>
+        <div class="kpi"><div class="lbl">التغير اليومي</div><div class="val" id="kChg">—</div></div>
+        <div class="kpi"><div class="lbl">السيولة</div><div class="val" id="kLiq">—</div></div>
+        <div class="kpi"><div class="lbl">التوزيعات %</div><div class="val" id="kDiv">—</div></div>
+        <div class="kpi"><div class="lbl">PE</div><div class="val" id="kPe">—</div></div>
+        <div class="kpi"><div class="lbl">PB</div><div class="val" id="kPb">—</div></div>
+      </div>
+
+      <a id="pTv" class="btn btn-primary" href="#" target="_blank" rel="noopener">فتح شارت TradingView المباشر</a>
+
+      <div class="calc">
+        <div style="font-weight:700;font-size:14px;">حاسبة دفعات التجميع / المخاطرة</div>
+        <div class="calc-row">
+          <div>
+            <label>المخصص للسهم (ر.س)</label>
+            <input id="alloc" type="number" value="10000" min="0" step="500" />
+          </div>
+          <div>
+            <label>عدد الدفعات</label>
+            <input id=" tranches" type="number" value="3" min="1" max="10" step="1" />
+          </div>
+        </div>
+        <div class="mut" id="calcOut">اختر سهماً لحساب حجم الدفعة التقريبي.</div>
+      </div>
+
+      <div class="note">
+        TradingView يقيّد تضمين بعض رموز <strong>TADAWUL</strong> داخل الإطارات المدمجة، لذا الفتح المباشر أسرع وأدق. استخدم الجدول للفرز الأولي، ثم راجع السلوك السعري والسيولة الفعلية قبل التنفيذ.
+      </div>
     </div>
   </div>
 
@@ -115,26 +151,50 @@
       return `${n}`;
     };
 
-    function setChart(sym, name = '') {
-      if (!sym) return;
-      activeSym = sym;
-      const tvUrl = `https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}`;
-      document.getElementById('chartTitle').textContent = `TADAWUL:${sym}`;
-      document.getElementById('chartSub').textContent = name ? ` — ${name}` : '';
-      document.getElementById('chartExt').href = tvUrl;
+    function updateCalc(price) {
+      const alloc = Number(document.getElementById('alloc').value) || 0;
+      const tranches = Math.max(1, Number(document.getElementById(' tranches').value) || 1);
+      const perTranche = alloc / tranches;
+      if (!price || price <= 0) {
+        document.getElementById('calcOut').textContent = `قيمة الدفعة: ${perTranche.toFixed(0)} ر.س (لا يتوفر سعر صالح).`;
+        return;
+      }
+      const sharesPerTranche = Math.floor(perTranche / price);
+      document.getElementById('calcOut').textContent =
+        `الدفعة الواحدة: ${perTranche.toFixed(0)} ر.س (~${sharesPerTranche} سهم) على ${tranches} دفعات.`;
+    }
 
-      const widgetCfg = encodeURIComponent(JSON.stringify({
-        symbol: `TADAWUL:${sym}`,
-        interval: '60',
-        timezone: 'Asia/Riyadh',
-        theme: 'dark',
-        style: '1',
-        locale: 'ar_AE',
-        allow_symbol_change: false,
-        hide_side_toolbar: false
-      }));
-      document.getElementById('tvFrame').src = `https://s.tradingview.com/widgetembed/?frameElementId=tv_sa&symbol=TADAWUL:${encodeURIComponent(sym)}&interval=60&theme=dark&style=1&locale=ar_AE&timezone=Asia%2FRiyadh`;
-      void widgetCfg;
+    function selectRow(r) {
+      const sym = String(pick(r, ['الرمز', 'symbol', 'sym']) || '');
+      const name = String(pick(r, ['الاسم', 'name']) || '—');
+      const sec = String(pick(r, ['القطاع', 'sector']) || '—');
+      const priceNum = toNum(pick(r, ['السعر', 'price', 'close']));
+      const chgNum = toNum(pick(r, ['التغير %', 'التغير', 'change_pct', 'chg', 'change']));
+      const liqText = fmtLiquidity(pick(r, ['السيولة', 'القيمة المتداولة', 'turnover', 'liquidity', 'volume_sar', 'volume']));
+      const divNum = toNum(pick(r, ['التوزيعات %', 'dividend_yield', 'div']));
+      const peText = fmtNum(pick(r, ['PE', 'pe']));
+      const pbText = fmtNum(pick(r, ['PB', 'pb']));
+
+      activeSym = sym;
+      document.getElementById('pSector').textContent = sec;
+      document.getElementById('pTitle').textContent = `TADAWUL:${sym}`;
+      document.getElementById('pName').textContent = name;
+      document.getElementById('kPrice').textContent = priceNum === null ? '—' : priceNum;
+
+      const kChg = document.getElementById('kChg');
+      kChg.textContent = chgNum === null ? '—' : `${chgNum > 0 ? '+' : ''}${chgNum}%`;
+      kChg.className = 'val ' + (chgNum === null ? 'mut' : (chgNum >= 0 ? 'pos' : 'neg'));
+
+      document.getElementById('kLiq').textContent = liqText;
+      const kDiv = document.getElementById('kDiv');
+      kDiv.textContent = divNum === null ? '—' : `${divNum}%`;
+      kDiv.className = 'val ' + (divNum !== null ? 'pos' : 'mut');
+
+      document.getElementById('kPe').textContent = peText;
+      document.getElementById('kPb').textContent = pbText;
+      document.getElementById('pTv').href = `https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}`;
+
+      updateCalc(priceNum);
 
       document.querySelectorAll('tbody tr').forEach(tr => {
         tr.classList.toggle('active', tr.dataset.sym === sym);
@@ -202,15 +262,12 @@
         tr.addEventListener('click', () => {
           const sym = tr.dataset.sym;
           const row = allRows.find(x => String(pick(x, ['الرمز', 'symbol', 'sym']) || '') === sym);
-          setChart(sym, row ? String(pick(row, ['الاسم', 'name']) || '') : '');
+          if (row) selectRow(row);
         });
       });
 
-      if (!activeSym && list.length) {
-        const firstSym = String(pick(list[0], ['الرمز', 'symbol', 'sym']) || '');
-        const firstName = String(pick(list[0], ['الاسم', 'name']) || '');
-        setChart(firstSym, firstName);
-      }
+      const current = list.find(x => String(pick(x, ['الرمز', 'symbol', 'sym']) || '') === activeSym) || list[0];
+      if (current) selectRow(current);
     }
 
     async function load() {
@@ -228,6 +285,8 @@
 
     document.getElementById('q').addEventListener('input', render);
     document.getElementById('sort').addEventListener('change', render);
+    document.getElementById('alloc').addEventListener('input', () => render());
+    document.getElementById(' tranches').addEventListener('input', () => render());
     load();
   </script>
 </body>
