@@ -1,8 +1,49 @@
 {
-  "updated_at": "2026-12-28T16:31:17Z",
+  "updated_at": "2026-12-28T16:40:54Z",
   "source": "yahoo_closed_watchlist",
   "sa_vvm_required": false,
   "us_vvm_required": true,
-  "rejected_count": 0,
-  "rows": []
+  "rejected_count": 11,
+  "rows": [
+    {
+      "market": "SA",
+      "side": "buy",
+      "sym": "4030",
+      "name": "National Shipping Company of Sa",
+      "tv": "TADAWUL:4030",
+      "tf": "1D",
+      "price": 35.2,
+      "stoch_9": 63.83,
+      "stoch_14": 38.22,
+      "stoch_40": 38.22,
+      "stoch_60": 36.5,
+      "pattern": "HL",
+      "source": "yahoo_closed_no_vvm_sa",
+      "is_closed": true,
+      "vvm_color": "na",
+      "vvm_val": null,
+      "vvm_required": false,
+      "vvm_check": "skipped_sa_manual_review"
+    },
+    {
+      "market": "SA",
+      "side": "buy",
+      "sym": "4003",
+      "name": "United Electronics Co.",
+      "tv": "TADAWUL:4003",
+      "tf": "1D",
+      "price": 68.95,
+      "stoch_9": 75.96,
+      "stoch_14": 75.96,
+      "stoch_40": 89.96,
+      "stoch_60": 93.15,
+      "pattern": "DIV",
+      "source": "yahoo_closed_no_vvm_sa",
+      "is_closed": true,
+      "vvm_color": "na",
+      "vvm_val": null,
+      "vvm_required": false,
+      "vvm_check": "skipped_sa_manual_review"
+    }
+  ]
 }
