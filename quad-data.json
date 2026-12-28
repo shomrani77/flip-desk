@@ -1,56 +1,5 @@
 {
-  "updated_at": "2026-12-28T08:57:42Z",
+  "updated_at": "2026-12-28T09:04:23Z",
   "source": "fallback_screener",
-  "rows": [
-    {
-      "market": "sa",
-      "sym": "NONE",
-      "tv": "TADAWUL:NONE",
-      "tf": "1D",
-      "price": null,
-      "quad_ok": false,
-      "vvm_color": "neutral",
-      "vvm_val": null
-    },
-    {
-      "market": "sa",
-      "sym": "NONE",
-      "tv": "TADAWUL:NONE",
-      "tf": "1D",
-      "price": null,
-      "quad_ok": false,
-      "vvm_color": "neutral",
-      "vvm_val": null
-    },
-    {
-      "market": "sa",
-      "sym": "NONE",
-      "tv": "TADAWUL:NONE",
-      "tf": "1D",
-      "price": null,
-      "quad_ok": false,
-      "vvm_color": "neutral",
-      "vvm_val": null
-    },
-    {
-      "market": "sa",
-      "sym": "NONE",
-      "tv": "TADAWUL:NONE",
-      "tf": "1D",
-      "price": null,
-      "quad_ok": false,
-      "vvm_color": "neutral",
-      "vvm_val": null
-    },
-    {
-      "market": "sa",
-      "sym": "NONE",
-      "tv": "TADAWUL:NONE",
-      "tf": "1D",
-      "price": null,
-      "quad_ok": false,
-      "vvm_color": "neutral",
-      "vvm_val": null
-    }
-  ]
+  "rows": []
 }
