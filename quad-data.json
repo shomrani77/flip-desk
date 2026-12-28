@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T15:06:36Z",
+  "updated_at": "2026-12-28T15:19:45Z",
   "source": "quad_signals+yahoo_fallback",
   "rows": [
     {
@@ -21,34 +21,18 @@
     {
       "market": "us",
       "side": "sell",
-      "sym": "AVGO",
-      "tv": "AVGO",
-      "tf": "4h",
-      "price": 396.92,
-      "quad_ok": true,
-      "stoch_9": 77.3,
-      "stoch_14": 86.0,
-      "stoch_40": 94.1,
-      "stoch_60": 95.2,
-      "pattern": "LH",
-      "vvm_color": "red",
-      "vvm_val": 12.56
-    },
-    {
-      "market": "us",
-      "side": "sell",
       "sym": "PLTR",
       "tv": "PLTR",
       "tf": "4h",
-      "price": 206.1,
+      "price": 206.71,
       "quad_ok": true,
-      "stoch_9": 54.2,
-      "stoch_14": 84.9,
-      "stoch_40": 90.0,
-      "stoch_60": 93.6,
+      "stoch_9": 58.7,
+      "stoch_14": 86.2,
+      "stoch_40": 90.8,
+      "stoch_60": 94.2,
       "pattern": "LH",
       "vvm_color": "red",
-      "vvm_val": 13.74
+      "vvm_val": 13.09
     },
     {
       "market": "sa",
