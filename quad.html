@@ -14,7 +14,7 @@
     .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     input, select, a.btn { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; text-decoration:none; font-size:13.5px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
-    table { width:100%; border-collapse:collapse; min-width:860px; }
+    table { width:100%; border-collapse:collapse; min-width:980px; }
     th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:right; font-size:13.5px; white-space:nowrap; }
     th { background:#0f172a; color:var(--mut); position:sticky; top:0; }
     .buy { color:var(--ok); font-weight:700; }
@@ -57,6 +57,7 @@
           <th>الفريم</th>
           <th>السعر</th>
           <th>Quad Rotation</th>
+          <th>الستوكاستيك (9/14/40/60)</th>
           <th>التأكيد</th>
           <th>VVM</th>
           <th>قراءة VVM</th>
@@ -94,11 +95,19 @@
       return true;
     }
 
+    function formatStoch(r) {
+      const vals = [r.stoch_9, r.stoch_14, r.stoch_40, r.stoch_60];
+      if (vals.every(v => v !== undefined && v !== null && v !== '')) {
+        return vals.join(' / ');
+      }
+      return '—';
+    }
+
     function render() {
       const list = items.filter(passesFilter);
       const tbody = el('rows');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="10" class="mut">لا توجد إشارات محققة للشروط حالياً.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="mut">لا توجد إشارات محققة للشروط حالياً.</td></tr>';
         return;
       }
       tbody.innerHTML = list.map(r => {
@@ -116,6 +125,7 @@
           <td class="mut">${r.tf || '1D'}</td>
           <td>${r.price ?? '—'}</td>
           <td class="${r.quad_ok ? 'buy' : 'warn'}">${r.quad_ok ? 'محقق' : 'غير محقق'}</td>
+          <td class="mut">${formatStoch(r)}</td>
           <td>${r.pattern || '—'}</td>
           <td class="${vvmCls}">${r.vvm_color || '—'}</td>
           <td>${r.vvm_val ?? '—'}</td>
