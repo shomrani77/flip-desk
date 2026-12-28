@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T12:41:54Z",
+  "updated_at": "2026-12-28T13:04:58Z",
   "source": "quad_signals+yahoo_fallback",
   "rows": [
     {
@@ -10,6 +10,10 @@
       "tf": "1D",
       "price": 19.51,
       "quad_ok": true,
+      "stoch_9": 28.0,
+      "stoch_14": 19.0,
+      "stoch_40": 16.5,
+      "stoch_60": 15.0,
       "pattern": "HL",
       "vvm_color": "green",
       "vvm_val": 12.0
@@ -22,6 +26,10 @@
       "tf": "4h",
       "price": 207.41,
       "quad_ok": true,
+      "stoch_9": 74.9,
+      "stoch_14": 90.5,
+      "stoch_40": 93.6,
+      "stoch_60": 95.3,
       "pattern": "LH",
       "vvm_color": "red",
       "vvm_val": 14.24
@@ -34,6 +42,10 @@
       "tf": "1D",
       "price": 58.65,
       "quad_ok": true,
+      "stoch_9": 24.3,
+      "stoch_14": 16.0,
+      "stoch_40": 7.7,
+      "stoch_60": 16.0,
       "pattern": "HL",
       "vvm_color": "green",
       "vvm_val": 13.49
