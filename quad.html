@@ -120,6 +120,17 @@
     .card .k { color: var(--muted); font-size: 0.8rem; }
     .card .v { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
 
+    .section-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 18px 0 8px;
+    }
+    .section-title h2 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+    .section-sub { color: var(--muted); font-size: 0.84rem; }
+
     .table-wrap {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -181,6 +192,16 @@
       font-size: 0.82rem;
     }
 
+    .badge-watch {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
     .vvm-green { color: var(--buy); font-weight: 700; }
     .vvm-red { color: var(--sell); font-weight: 700; }
     .vvm-edge {
@@ -240,6 +261,7 @@
       <div class="card"><div class="k">إشارات شراء</div><div class="v num-ltr" id="statBuy" style="color:var(--buy)">0</div></div>
       <div class="card"><div class="k">إشارات بيع</div><div class="v num-ltr" id="statSell" style="color:var(--sell)">0</div></div>
       <div class="card"><div class="k">مطابقة الشرط الصارم</div><div class="v num-ltr" id="statStrict">0%</div></div>
+      <div class="card"><div class="k">مراقبة SA (Coil)</div><div class="v num-ltr" id="statWatch" style="color:var(--warn)">0</div></div>
     </div>
 
     <div class="table-wrap">
@@ -264,12 +286,43 @@
         </tbody>
       </table>
     </div>
+
+    <div class="section-title">
+      <h2>🐎 مراقبة السوق السعودي (SA Coil Watch — منفصلة عن الإشارات الصارمة)</h2>
+      <div class="section-sub" id="watchMeta">جاري تحميل قائمة المراقبة...</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الرمز</th>
+            <th>الاسم</th>
+            <th>الحالة</th>
+            <th>المستوى</th>
+            <th>السعر</th>
+            <th>متوسط Stoch</th>
+            <th>تفعيل / دخول</th>
+            <th>الوقف</th>
+            <th>الأهداف (TP1 / TP2)</th>
+            <th>R:R</th>
+            <th>الشارت</th>
+          </tr>
+        </thead>
+        <tbody id="watchBody">
+          <tr><td colspan="11" class="empty">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
     const DATA_URLS = ["./quad-data.json", "./data/quad-data.json"];
+    const WATCH_URLS = ["./quad-sa-watch.json", "./out/quad-sa-watch.json"];
     const state = { q: "", market: "ALL", side: "ALL", strict: true };
     let rawRows = [];
+    let watchRows = [];
+    let watchMetaText = "";
     let updatedAt = "";
 
     function toNum(v) {
@@ -423,6 +476,62 @@
       return [];
     }
 
+    function renderWatchTable() {
+      const watchBody = document.getElementById("watchBody");
+      const watchMeta = document.getElementById("watchMeta");
+      document.getElementById("statWatch").textContent = watchRows.length;
+
+      const filteredWatch = watchRows.filter(row => {
+        if (state.market === "US") return false;
+        if (state.side === "SELL") return false;
+        const sym = extractSymbol(row).toLowerCase();
+        const name = String(row.name || "").toLowerCase();
+        if (state.q && !sym.includes(state.q.toLowerCase()) && !name.includes(state.q.toLowerCase())) {
+          return false;
+        }
+        return true;
+      });
+
+      watchMeta.textContent = watchMetaText || `عدد المرشحين: ${filteredWatch.length}`;
+
+      if (!filteredWatch.length) {
+        watchBody.innerHTML = `<tr><td colspan="11" class="empty">لا توجد أسهم مراقبة مطابقة.</td></tr>`;
+        return;
+      }
+
+      watchBody.innerHTML = filteredWatch.map(row => {
+        const sym = extractSymbol(row);
+        const name = row.name || sym;
+        const status = row.watch_status || "COIL_WATCH";
+        const tier = row.watch_tier || "-";
+        const price = fmtNum(row.price, 2);
+        const avg = fmtNum(row.avg_stoch, 2);
+        const plan = row.trade_plan && typeof row.trade_plan === "object" ? row.trade_plan : {};
+        const entry = fmtNum(plan.entry, 2);
+        const stop = fmtNum(plan.stop, 2);
+        const tp1 = fmtNum(plan.tp1, 2);
+        const tp2 = fmtNum(plan.tp2, 2);
+        const rr = plan.rr_tp1 != null ? `1:${fmtNum(plan.rr_tp1, 2)}` : "-";
+        const chartUrl = buildChartUrl({ ...row, market: "SA" });
+
+        return `
+          <tr>
+            <td><strong><span class="num-ltr">${sym}</span></strong></td>
+            <td>${name}</td>
+            <td><span class="badge-watch">${status}</span></td>
+            <td><span class="num-ltr">${tier}</span></td>
+            <td><span class="num-ltr">${price}</span></td>
+            <td><span class="num-ltr">${avg}</span></td>
+            <td><span class="num-ltr">${entry}</span></td>
+            <td><span class="num-ltr">${stop}</span></td>
+            <td><span class="num-ltr">${tp1} / ${tp2}</span></td>
+            <td><span class="num-ltr">${rr}</span></td>
+            <td><a class="chart-link" href="${chartUrl}" target="_blank" rel="noopener">فتح</a></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function render() {
       syncFiltersToUrl();
 
@@ -456,38 +565,59 @@
       const tbody = document.getElementById("rowsBody");
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="11" class="empty">لا توجد إشارات مطابقة للفلاتر الحالية.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = filtered.map(row => {
+          const market = normalizeMarket(row);
+          const side = normalizeSide(row);
+          const symbol = extractSymbol(row);
+          const tf = row.tf ?? row.timeframe ?? row.interval ?? "-";
+          const price = row.price ?? row.close ?? "-";
+          const confirm = row.pattern ?? row.confirmation ?? row.confirm ?? "-";
+          const chartUrl = buildChartUrl(row);
+
+          return `
+            <tr>
+              <td><span class="num-ltr">${market}</span></td>
+              <td>${renderSideBadge(side)}</td>
+              <td><strong><span class="num-ltr">${symbol}</span></strong></td>
+              <td><span class="num-ltr">${tf}</span></td>
+              <td><span class="num-ltr">${fmtNum(price, 2)}</span></td>
+              <td>${renderQuadStatus(row)}</td>
+              <td>${formatStochOrdered(row)}</td>
+              <td><span class="num-ltr">${confirm}</span></td>
+              <td>${renderVvmColor(row)}</td>
+              <td>${renderVvmReading(row)}</td>
+              <td><a class="chart-link" href="${chartUrl}" target="_blank" rel="noopener">فتح</a></td>
+            </tr>
+          `;
+        }).join("");
       }
 
-      tbody.innerHTML = filtered.map(row => {
-        const market = normalizeMarket(row);
-        const side = normalizeSide(row);
-        const symbol = extractSymbol(row);
-        const tf = row.tf ?? row.timeframe ?? row.interval ?? "-";
-        const price = row.price ?? row.close ?? "-";
-        const confirm = row.pattern ?? row.confirmation ?? row.confirm ?? "-";
-        const chartUrl = buildChartUrl(row);
+      renderWatchTable();
+    }
 
-        return `
-          <tr>
-            <td><span class="num-ltr">${market}</span></td>
-            <td>${renderSideBadge(side)}</td>
-            <td><strong><span class="num-ltr">${symbol}</span></strong></td>
-            <td><span class="num-ltr">${tf}</span></td>
-            <td><span class="num-ltr">${fmtNum(price, 2)}</span></td>
-            <td>${renderQuadStatus(row)}</td>
-            <td>${formatStochOrdered(row)}</td>
-            <td><span class="num-ltr">${confirm}</span></td>
-            <td>${renderVvmColor(row)}</td>
-            <td>${renderVvmReading(row)}</td>
-            <td><a class="chart-link" href="${chartUrl}" target="_blank" rel="noopener">فتح</a></td>
-          </tr>
-        `;
-      }).join("");
+    async function fetchWatchData() {
+      for (const url of WATCH_URLS) {
+        try {
+          const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const json = await res.json();
+          watchRows = Array.isArray(json.top_candidates) && json.top_candidates.length
+            ? json.top_candidates
+            : (Array.isArray(json.rows) ? json.rows : []);
+          const diag = json.diagnostics || {};
+          watchMetaText = `آخر تحديث: ${json.updated_at || "-"} — جاهز: ${diag.ready_reversal_count ?? 0} | مراقبة: ${diag.coil_watch_count ?? watchRows.length}`;
+          renderWatchTable();
+          return;
+        } catch (_) {}
+      }
+      watchMetaText = "تعذر تحميل quad-sa-watch.json";
+      renderWatchTable();
     }
 
     async function fetchData() {
       document.getElementById("metaLine").textContent = "جاري تحديث البيانات...";
+      await fetchWatchData();
       for (const url of DATA_URLS) {
         try {
           const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
