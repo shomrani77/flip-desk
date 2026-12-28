@@ -1,155 +1,498 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Quad + VVM Radar (SA & US)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رادار VVM + Quad Rotation</title>
   <style>
-    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --link:#38bdf8; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
-    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; }
-    h1 { margin:0; font-size:18px; }
-    .mut { color:var(--mut); font-size:13px; }
-    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    input, select, a.btn { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; text-decoration:none; font-size:13.5px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
-    table { width:100%; border-collapse:collapse; min-width:980px; }
-    th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:right; font-size:13.5px; white-space:nowrap; }
-    th { background:#0f172a; color:var(--mut); position:sticky; top:0; }
-    .buy { color:var(--ok); font-weight:700; }
-    .sell { color:var(--bad); font-weight:700; }
-    .warn { color:var(--warn); font-weight:600; }
-    a.tv { color:var(--link); text-decoration:none; }
+    :root {
+      --bg: #0b101b;
+      --panel: #111827;
+      --panel-2: #162033;
+      --border: #263248;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --buy: #34d399;
+      --buy-bg: rgba(16, 185, 129, 0.16);
+      --buy-bd: rgba(16, 185, 129, 0.38);
+      --sell: #f87171;
+      --sell-bg: rgba(239, 68, 68, 0.16);
+      --sell-bd: rgba(239, 68, 68, 0.38);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      padding: 18px;
+    }
+
+    .container { max-width: 1380px; margin: 0 auto; }
+
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-wrap h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .controls input,
+    .controls select,
+    .controls button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.88rem;
+    }
+
+    .controls input { min-width: 190px; }
+    .controls button { cursor: pointer; }
+    .controls button:hover { border-color: var(--accent); }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .card .k { color: var(--muted); font-size: 0.8rem; }
+    .card .v { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.7);
+      text-align: right;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--panel-2);
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .num-ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+    }
+
+    .badge-buy {
+      background: var(--buy-bg);
+      color: var(--buy);
+      border: 1px solid var(--buy-bd);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .badge-sell {
+      background: var(--sell-bg);
+      color: var(--sell);
+      border: 1px solid var(--sell-bd);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .vvm-green { color: var(--buy); font-weight: 700; }
+    .vvm-red { color: var(--sell); font-weight: 700; }
+    .vvm-edge {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-weight: 700;
+    }
+
+    .ok-tag { color: var(--buy); font-weight: 700; }
+    .chart-link { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .chart-link:hover { text-decoration: underline; }
+
+    .empty {
+      text-align: center;
+      padding: 28px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>رادار Quad Rotation + VVM (السعودي شراء / الأمريكي شراء وبيع)</h1>
-      <div class="mut" id="meta">شراء: (14/40/60 &lt; 20 و 9 ≥ 20 + DIV/HL) | بيع أمريكي: (14/40/60 &gt; 80 و 9 ≤ 80 + DIV/LH)</div>
-    </div>
-    <div class="controls">
-      <select id="mkt">
-        <option value="all">كل الأسواق</option>
-        <option value="sa">السعودي (شراء)</option>
-        <option value="us">الأمريكي (US)</option>
-      </select>
-      <select id="side">
-        <option value="all">شراء وبيع</option>
-        <option value="buy">شراء فقط</option>
-        <option value="sell">بيع فقط (US)</option>
-      </select>
-      <label class="mut"><input id="strict" type="checkbox" checked /> الشرط الصارم (VVM 12–30)</label>
-      <input id="q" type="search" placeholder="بحث بالرمز..." />
-      <a class="btn" href="./">الأمريكي</a>
-      <a class="btn" href="./sa.html">تاسي الأساسي</a>
-    </div>
-  </header>
+  <div class="container">
+    <div class="header">
+      <div class="header-top">
+        <div class="title-wrap">
+          <h1>رادار VVM + Quad Rotation (السعودي شراء / الأمريكي شراء وبيع)</h1>
+          <div class="meta" id="metaLine">جاري تحميل البيانات...</div>
+        </div>
+        <div class="nav-links">
+          <a href="./">الأمريكي</a>
+          <a href="./sa.html">تاسي الأساسي</a>
+          <a href="./quad.html" class="active">Quad + VVM</a>
+        </div>
+      </div>
 
-  <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th>السوق</th>
-          <th>النوع</th>
-          <th>الرمز</th>
-          <th>الفريم</th>
-          <th>السعر</th>
-          <th>Quad Rotation</th>
-          <th>الستوكاستيك (9/14/40/60)</th>
-          <th>التأكيد</th>
-          <th>VVM</th>
-          <th>قراءة VVM</th>
-          <th>الشارت</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="بحث بالرمز..." />
+        <select id="marketSelect">
+          <option value="ALL">كل الأسواق</option>
+          <option value="SA">السعودي (SA)</option>
+          <option value="US">الأمريكي (US)</option>
+        </select>
+        <select id="sideSelect">
+          <option value="ALL">شراء وبيع</option>
+          <option value="BUY">شراء فقط</option>
+          <option value="SELL">بيع فقط</option>
+        </select>
+        <label class="check-label">
+          <input id="strictCheck" type="checkbox" checked />
+          الشرط الصارم (VVM 12–30)
+        </label>
+        <button id="reloadBtn" type="button">تحديث البيانات</button>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="card"><div class="k">المعروض</div><div class="v num-ltr" id="statShown">0</div></div>
+      <div class="card"><div class="k">إشارات شراء</div><div class="v num-ltr" id="statBuy" style="color:var(--buy)">0</div></div>
+      <div class="card"><div class="k">إشارات بيع</div><div class="v num-ltr" id="statSell" style="color:var(--sell)">0</div></div>
+      <div class="card"><div class="k">مطابقة الشرط الصارم</div><div class="v num-ltr" id="statStrict">0%</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>السوق</th>
+            <th>النوع</th>
+            <th>الرمز</th>
+            <th>الفريم</th>
+            <th>السعر</th>
+            <th>Quad Rotation</th>
+            <th>الستوكاستيك (9/14/40/60)</th>
+            <th>التأكيد</th>
+            <th>VVM</th>
+            <th>قراءة VVM</th>
+            <th>الشارت</th>
+          </tr>
+        </thead>
+        <tbody id="rowsBody">
+          <tr><td colspan="11" class="empty">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
-    let items = [];
-    const el = (id) => document.getElementById(id);
+    const DATA_URLS = ["./quad-data.json", "./data/quad-data.json"];
+    const state = { q: "", market: "ALL", side: "ALL", strict: true };
+    let rawRows = [];
+    let updatedAt = "";
 
-    function passesFilter(r) {
-      const mkt = el('mkt').value;
-      const sideFilter = el('side').value;
-      const q = el('q').value.trim().toLowerCase();
-      const strict = el('strict').checked;
-      const rMkt = String(r.market || '').toLowerCase();
-      const rSide = String(r.side || 'buy').toLowerCase();
-      const sym = String(r.sym || '');
-
-      if (mkt !== 'all' && rMkt !== mkt) return false;
-      if (sideFilter !== 'all' && rSide !== sideFilter) return false;
-      if (q && !sym.toLowerCase().includes(q)) return false;
-
-      if (strict) {
-        const vvmVal = Number(r.vvm_val);
-        const vvmColor = String(r.vvm_color || '').toLowerCase();
-        const colorOk = rSide === 'sell' ? vvmColor === 'red' : vvmColor === 'green';
-        const inRange = Number.isFinite(vvmVal) && vvmVal >= 12 && vvmVal <= 30;
-        if (!r.quad_ok || !colorOk || !inRange) return false;
-      }
-      return true;
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return NaN;
+      const n = Number(String(v).replace(/[^\d.-]/g, ""));
+      return Number.isFinite(n) ? n : NaN;
     }
 
-    function formatStoch(r) {
-      const vals = [r.stoch_9, r.stoch_14, r.stoch_40, r.stoch_60];
-      if (vals.every(v => v !== undefined && v !== null && v !== '')) {
-        return vals.join(' / ');
+    function fmtNum(v, decimals = 2) {
+      const n = toNum(v);
+      if (!Number.isFinite(n)) return "-";
+      return n.toFixed(decimals).replace(/\.?0+$/, "");
+    }
+
+    function normalizeSide(row) {
+      const raw = String(row.side ?? row.direction ?? row.type ?? row.action ?? "").trim().toLowerCase();
+      if (raw.includes("sell") || raw.includes("short") || raw.includes("بيع")) return "SELL";
+      if (raw.includes("buy") || raw.includes("long") || raw.includes("شراء")) return "BUY";
+      return "UNKNOWN";
+    }
+
+    function normalizeMarket(row) {
+      const raw = String(row.market ?? row.exchange ?? row.country ?? "").trim().toUpperCase();
+      if (raw.includes("SA") || raw.includes("TASI") || raw.includes("TADAWUL")) return "SA";
+      if (raw.includes("US") || raw.includes("NASDAQ") || raw.includes("NYSE")) return "US";
+      return raw || "-";
+    }
+
+    function extractStoch(row) {
+      const direct = [
+        row.k9 ?? row.stoch9 ?? row.fast9,
+        row.k14 ?? row.stoch14 ?? row.slow14,
+        row.k40 ?? row.stoch40 ?? row.slow40,
+        row.k60 ?? row.stoch60 ?? row.slow60,
+      ];
+      if (direct.some(v => Number.isFinite(toNum(v)))) {
+        return direct.map(v => (Number.isFinite(toNum(v)) ? fmtNum(v, 1) : "-"));
       }
-      return '—';
+      if (Array.isArray(row.stochastic)) {
+        return [0, 1, 2, 3].map(i => (Number.isFinite(toNum(row.stochastic[i])) ? fmtNum(row.stochastic[i], 1) : "-"));
+      }
+      if (typeof row.stochastic === "string") {
+        const parts = row.stochastic.split(/[\/,|]/).map(s => s.trim());
+        return [0, 1, 2, 3].map(i => (Number.isFinite(toNum(parts[i])) ? fmtNum(parts[i], 1) : "-"));
+      }
+      return ["-", "-", "-", "-"];
+    }
+
+    function extractVvmReading(row) {
+      return toNum(
+        row.vvm_value ?? row.vvmReading ?? row.vvm_reading ?? row.vvmScore ?? row.vvm_score ?? row.vvm_num ?? row.vvmValue
+      );
+    }
+
+    function isStrictMatch(row) {
+      const side = normalizeSide(row);
+      const market = normalizeMarket(row);
+      if (market === "SA" && side === "SELL") return false;
+      const vvm = extractVvmReading(row);
+      if (!Number.isFinite(vvm)) return true;
+      return vvm >= 12 && vvm <= 30;
+    }
+
+    function renderSideBadge(side) {
+      if (side === "BUY") return `<span class="badge-buy">شراء</span>`;
+      if (side === "SELL") return `<span class="badge-sell">بيع</span>`;
+      return `<span>-</span>`;
+    }
+
+    function formatStochOrdered(row) {
+      const [s9, s14, s40, s60] = extractStoch(row);
+      return `<span class="num-ltr" title="9 / 14 / 40 / 60">${s9} / ${s14} / ${s40} / ${s60}</span>`;
+    }
+
+    function renderVvmColor(row) {
+      const raw = String(row.vvm_status ?? row.vvmColor ?? row.vvm ?? "").toLowerCase();
+      if (raw.includes("green") || raw.includes("أخضر")) return `<span class="vvm-green">green</span>`;
+      if (raw.includes("red") || raw.includes("أحمر")) return `<span class="vvm-red">red</span>`;
+      return `<span class="num-ltr">${raw || "-"}</span>`;
+    }
+
+    function renderVvmReading(row) {
+      const v = extractVvmReading(row);
+      if (!Number.isFinite(v)) return `<span class="num-ltr">${row.vvm_reading ?? "-"}</span>`;
+      const text = `<span class="num-ltr">${fmtNum(v, 2)}</span>`;
+      const nearEdge = (v >= 12 && v <= 13.5) || (v >= 28.5 && v <= 30);
+      return nearEdge
+        ? `<span class="vvm-edge" title="قريب من حد النطاق الصارم 12–30">${text}</span>`
+        : text;
+    }
+
+    function buildChartUrl(row) {
+      if (row.chart_url || row.url) return row.chart_url || row.url;
+      const market = normalizeMarket(row);
+      const sym = encodeURIComponent(String(row.symbol ?? row.ticker ?? "").trim());
+      if (market === "SA") return `https://www.tradingview.com/symbols/TADAWUL-${sym}/`;
+      return `https://www.tradingview.com/symbols/${sym}/`;
+    }
+
+    function syncFiltersToUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (state.q) params.set("q", state.q); else params.delete("q");
+      if (state.market !== "ALL") params.set("market", state.market); else params.delete("market");
+      if (state.side !== "ALL") params.set("side", state.side); else params.delete("side");
+      params.set("strict", state.strict ? "1" : "0");
+      const qs = params.toString();
+      history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+    }
+
+    function loadFiltersFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      state.q = params.get("q") || "";
+      state.market = (params.get("market") || "ALL").toUpperCase();
+      state.side = (params.get("side") || "ALL").toUpperCase();
+      state.strict = params.get("strict") !== "0";
+
+      document.getElementById("searchInput").value = state.q;
+      document.getElementById("marketSelect").value = state.market;
+      document.getElementById("sideSelect").value = state.side;
+      document.getElementById("strictCheck").checked = state.strict;
+    }
+
+    function extractRows(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (payload && typeof payload === "object") {
+        updatedAt = payload.updated_at || payload.generated_at || payload.timestamp || "";
+        for (const k of ["rows", "items", "signals", "data", "results"]) {
+          if (Array.isArray(payload[k])) return payload[k];
+        }
+      }
+      return [];
     }
 
     function render() {
-      const list = items.filter(passesFilter);
-      const tbody = el('rows');
-      if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="11" class="mut">لا توجد إشارات محققة للشروط حالياً.</td></tr>';
+      syncFiltersToUrl();
+
+      const filtered = rawRows.filter(row => {
+        const market = normalizeMarket(row);
+        const side = normalizeSide(row);
+        const symbol = String(row.symbol ?? row.ticker ?? "").toLowerCase();
+
+        if (state.market !== "ALL" && market !== state.market) return false;
+        if (state.side !== "ALL" && side !== state.side) return false;
+        if (state.q && !symbol.includes(state.q.toLowerCase())) return false;
+        if (state.strict && !isStrictMatch(row)) return false;
+        return true;
+      });
+
+      const buyCount = filtered.filter(r => normalizeSide(r) === "BUY").length;
+      const sellCount = filtered.filter(r => normalizeSide(r) === "SELL").length;
+      const strictCount = filtered.filter(isStrictMatch).length;
+      const strictPct = filtered.length ? Math.round((strictCount / filtered.length) * 100) : 0;
+
+      document.getElementById("statShown").textContent = filtered.length;
+      document.getElementById("statBuy").textContent = buyCount;
+      document.getElementById("statSell").textContent = sellCount;
+      document.getElementById("statStrict").textContent = `${strictPct}%`;
+
+      const metaParts = [];
+      if (updatedAt) metaParts.push(`آخر تحديث: ${updatedAt}`);
+      metaParts.push(`المعروض: ${filtered.length} من ${rawRows.length}`);
+      document.getElementById("metaLine").textContent = metaParts.join(" — ");
+
+      const tbody = document.getElementById("rowsBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="empty">لا توجد إشارات مطابقة للفلاتر الحالية.</td></tr>`;
         return;
       }
-      tbody.innerHTML = list.map(r => {
-        const sym = r.sym || '';
-        const rSide = String(r.side || 'buy').toLowerCase();
-        const tvSym = r.tv || (String(r.market).toLowerCase() === 'sa' ? `TADAWUL:${sym}` : sym);
-        const vvmColor = String(r.vvm_color || '').toLowerCase();
-        const sideLabel = rSide === 'sell' ? 'بيع' : 'شراء';
-        const sideCls = rSide === 'sell' ? 'sell' : 'buy';
-        const vvmCls = vvmColor === 'green' ? 'buy' : (vvmColor === 'red' ? 'sell' : 'warn');
-        return `<tr>
-          <td>${String(r.market || '').toUpperCase()}</td>
-          <td class="${sideCls}">${sideLabel}</td>
-          <td><strong>${sym}</strong></td>
-          <td class="mut">${r.tf || '1D'}</td>
-          <td>${r.price ?? '—'}</td>
-          <td class="${r.quad_ok ? 'buy' : 'warn'}">${r.quad_ok ? 'محقق' : 'غير محقق'}</td>
-          <td class="mut">${formatStoch(r)}</td>
-          <td>${r.pattern || '—'}</td>
-          <td class="${vvmCls}">${r.vvm_color || '—'}</td>
-          <td>${r.vvm_val ?? '—'}</td>
-          <td><a class="tv" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}" target="_blank" rel="noopener">فتح</a></td>
-        </tr>`;
-      }).join('');
+
+      tbody.innerHTML = filtered.map(row => {
+        const market = normalizeMarket(row);
+        const side = normalizeSide(row);
+        const symbol = row.symbol ?? row.ticker ?? "-";
+        const tf = row.timeframe ?? row.tf ?? row.interval ?? "-";
+        const price = row.price ?? row.close ?? "-";
+        const quadStatus = row.quad_status ?? row.quad ?? "محقق";
+        const confirm = row.confirmation ?? row.confirm ?? row.pattern ?? "-";
+        const chartUrl = buildChartUrl(row);
+
+        return `
+          <tr>
+            <td><span class="num-ltr">${market}</span></td>
+            <td>${renderSideBadge(side)}</td>
+            <td><strong><span class="num-ltr">${symbol}</span></strong></td>
+            <td><span class="num-ltr">${tf}</span></td>
+            <td><span class="num-ltr">${fmtNum(price, 2)}</span></td>
+            <td><span class="ok-tag">${quadStatus}</span></td>
+            <td>${formatStochOrdered(row)}</td>
+            <td><span class="num-ltr">${confirm}</span></td>
+            <td>${renderVvmColor(row)}</td>
+            <td>${renderVvmReading(row)}</td>
+            <td><a class="chart-link" href="${chartUrl}" target="_blank" rel="noopener">فتح</a></td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    async function load() {
-      try {
-        const res = await fetch(`./quad-data.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        items = Array.isArray(data.rows) ? data.rows : [];
-        el('meta').textContent = `آخر تحديث: ${(data.updated_at || '').slice(0, 16).replace('T', ' ')} UTC — المعروض: ${items.filter(passesFilter).length} من ${items.length}`;
-      } catch {
-        items = [];
-        el('meta').textContent = 'بانتظار ملف quad-data.json';
+    async function fetchData() {
+      document.getElementById("metaLine").textContent = "جاري تحديث البيانات...";
+      for (const url of DATA_URLS) {
+        try {
+          const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const json = await res.json();
+          rawRows = extractRows(json);
+          render();
+          return;
+        } catch (_) {}
       }
-      render();
+      document.getElementById("rowsBody").innerHTML =
+        `<tr><td colspan="11" class="empty">تعذر تحميل quad-data.json.</td></tr>`;
+      document.getElementById("metaLine").textContent = "فشل تحميل البيانات";
     }
 
-    ['mkt', 'side', 'strict', 'q'].forEach(id => el(id).addEventListener(id === 'q' ? 'input' : 'change', render));
-    load();
+    document.getElementById("searchInput").addEventListener("input", e => { state.q = e.target.value.trim(); render(); });
+    document.getElementById("marketSelect").addEventListener("change", e => { state.market = e.target.value; render(); });
+    document.getElementById("sideSelect").addEventListener("change", e => { state.side = e.target.value; render(); });
+    document.getElementById("strictCheck").addEventListener("change", e => { state.strict = e.target.checked; render(); });
+    document.getElementById("reloadBtn").addEventListener("click", fetchData);
+
+    loadFiltersFromUrl();
+    fetchData();
   </script>
 </body>
 </html>
