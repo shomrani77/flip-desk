@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T21:59:43.417179+00:00",
+  "updated_at": "2026-12-28T07:28:31.905152+00:00",
   "source": "market-screener",
   "symbols": [
     {
@@ -23,16 +23,6 @@
       "atr": 0.5
     },
     {
-      "sym": "KSS",
-      "tv": "NYSE:KSS",
-      "price": 21.98,
-      "chg": -3.17,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.44
-    },
-    {
       "sym": "CTVA",
       "tv": "CTVA",
       "price": 7.73,
@@ -43,14 +33,14 @@
       "atr": 0.155
     },
     {
-      "sym": "PURR",
-      "tv": "PURR",
-      "price": 8.46,
-      "chg": 1.08,
+      "sym": "KSS",
+      "tv": "NYSE:KSS",
+      "price": 21.98,
+      "chg": -3.17,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.169
+      "atr": 0.44
     },
     {
       "sym": "MRP",
@@ -61,6 +51,16 @@
       "vwap": false,
       "ema": false,
       "atr": 0.468
+    },
+    {
+      "sym": "PURR",
+      "tv": "PURR",
+      "price": 8.46,
+      "chg": 1.08,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.169
     },
     {
       "sym": "BHF",
