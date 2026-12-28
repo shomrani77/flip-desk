@@ -1,0 +1,45 @@
+{
+  "updated_at": "2026-12-28T08:30:00Z",
+  "rows": [
+    {
+      "market": "sa",
+      "sym": "1060",
+      "tv": "TADAWUL:1060",
+      "tf": "1D",
+      "price": 31.5,
+      "quad_ok": true,
+      "vvm_color": "green",
+      "vvm_val": 18.4
+    },
+    {
+      "market": "sa",
+      "sym": "4030",
+      "tv": "TADAWUL:4030",
+      "tf": "1D",
+      "price": 35.2,
+      "quad_ok": false,
+      "vvm_color": "green",
+      "vvm_val": 24.1
+    },
+    {
+      "market": "us",
+      "sym": "NVDA",
+      "tv": "NASDAQ:NVDA",
+      "tf": "5m",
+      "price": 138.0,
+      "quad_ok": true,
+      "vvm_color": "green",
+      "vvm_val": 21.6
+    },
+    {
+      "market": "us",
+      "sym": "AMD",
+      "tv": "NASDAQ:AMD",
+      "tf": "5m",
+      "price": 124.5,
+      "quad_ok": true,
+      "vvm_color": "red",
+      "vvm_val": 15.0
+    }
+  ]
+}
