@@ -159,6 +159,11 @@
       display: inline-block;
     }
 
+    .stoch-fast {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     .badge-buy {
       background: var(--buy-bg);
       color: var(--buy);
@@ -342,7 +347,11 @@
 
     function formatStochOrdered(row) {
       const [s9, s14, s40, s60] = extractStoch(row);
-      return `<span class="num-ltr" title="9 / 14 / 40 / 60">${s9} / ${s14} / ${s40} / ${s60}</span>`;
+      return (
+        `<span class="num-ltr" title="Fast 9 / Slow 14 / 40 / 60">` +
+        `<span class="stoch-fast">${s9}</span> / ${s14} / ${s40} / ${s60}` +
+        `</span>`
+      );
     }
 
     function renderVvmColor(row) {
