@@ -1,5 +1,8 @@
 {
-  "updated_at": "2026-12-28T16:12:24Z",
-  "source": "tradingview_closed_strict",
+  "updated_at": "2026-12-28T16:29:24Z",
+  "source": "yahoo_closed_watchlist",
+  "sa_vvm_required": false,
+  "us_vvm_required": true,
+  "rejected_count": 0,
   "rows": []
 }
