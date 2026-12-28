@@ -159,10 +159,7 @@
       display: inline-block;
     }
 
-    .stoch-fast {
-      color: var(--accent);
-      font-weight: 700;
-    }
+    .stoch-fast { color: var(--accent); font-weight: 700; }
 
     .badge-buy {
       background: var(--buy-bg);
@@ -196,14 +193,11 @@
     }
 
     .ok-tag { color: var(--buy); font-weight: 700; }
+    .no-tag { color: var(--muted); font-weight: 600; }
     .chart-link { color: var(--accent); text-decoration: none; font-weight: 600; }
     .chart-link:hover { text-decoration: underline; }
 
-    .empty {
-      text-align: center;
-      padding: 28px;
-      color: var(--muted);
-    }
+    .empty { text-align: center; padding: 28px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -304,12 +298,16 @@
       return raw || "-";
     }
 
+    function extractSymbol(row) {
+      return String(row.sym ?? row.symbol ?? row.ticker ?? "-").trim();
+    }
+
     function extractStoch(row) {
       const direct = [
-        row.k9 ?? row.stoch9 ?? row.fast9,
-        row.k14 ?? row.stoch14 ?? row.slow14,
-        row.k40 ?? row.stoch40 ?? row.slow40,
-        row.k60 ?? row.stoch60 ?? row.slow60,
+        row.stoch_9 ?? row.k9 ?? row.stoch9 ?? row.fast9,
+        row.stoch_14 ?? row.k14 ?? row.stoch14 ?? row.slow14,
+        row.stoch_40 ?? row.k40 ?? row.stoch40 ?? row.slow40,
+        row.stoch_60 ?? row.k60 ?? row.stoch60 ?? row.slow60,
       ];
       if (direct.some(v => Number.isFinite(toNum(v)))) {
         return direct.map(v => (Number.isFinite(toNum(v)) ? fmtNum(v, 1) : "-"));
@@ -326,7 +324,7 @@
 
     function extractVvmReading(row) {
       return toNum(
-        row.vvm_value ?? row.vvmReading ?? row.vvm_reading ?? row.vvmScore ?? row.vvm_score ?? row.vvm_num ?? row.vvmValue
+        row.vvm_val ?? row.vvm_value ?? row.vvmReading ?? row.vvm_reading ?? row.vvmScore ?? row.vvm_score
       );
     }
 
@@ -348,14 +346,14 @@
     function formatStochOrdered(row) {
       const [s9, s14, s40, s60] = extractStoch(row);
       return (
-        `<span class="num-ltr" title="Fast 9 / Slow 14 / 40 / 60">` +
+        `<span class="num-ltr" title="9 / 14 / 40 / 60">` +
         `<span class="stoch-fast">${s9}</span> / ${s14} / ${s40} / ${s60}` +
         `</span>`
       );
     }
 
     function renderVvmColor(row) {
-      const raw = String(row.vvm_status ?? row.vvmColor ?? row.vvm ?? "").toLowerCase();
+      const raw = String(row.vvm_color ?? row.vvm_status ?? row.vvmColor ?? row.vvm ?? "").toLowerCase();
       if (raw.includes("green") || raw.includes("أخضر")) return `<span class="vvm-green">green</span>`;
       if (raw.includes("red") || raw.includes("أحمر")) return `<span class="vvm-red">red</span>`;
       return `<span class="num-ltr">${raw || "-"}</span>`;
@@ -363,7 +361,7 @@
 
     function renderVvmReading(row) {
       const v = extractVvmReading(row);
-      if (!Number.isFinite(v)) return `<span class="num-ltr">${row.vvm_reading ?? "-"}</span>`;
+      if (!Number.isFinite(v)) return `<span class="num-ltr">-</span>`;
       const text = `<span class="num-ltr">${fmtNum(v, 2)}</span>`;
       const nearEdge = (v >= 12 && v <= 13.5) || (v >= 28.5 && v <= 30);
       return nearEdge
@@ -371,10 +369,22 @@
         : text;
     }
 
+    function renderQuadStatus(row) {
+      if (typeof row.quad_ok === "boolean") {
+        return row.quad_ok ? `<span class="ok-tag">محقق</span>` : `<span class="no-tag">غير محقق</span>`;
+      }
+      const raw = row.quad_status ?? row.quad ?? "محقق";
+      return `<span class="ok-tag">${raw}</span>`;
+    }
+
     function buildChartUrl(row) {
       if (row.chart_url || row.url) return row.chart_url || row.url;
+      if (row.tv) {
+        const tv = String(row.tv).trim().replace(":", "-");
+        return `https://www.tradingview.com/symbols/${encodeURIComponent(tv)}/`;
+      }
       const market = normalizeMarket(row);
-      const sym = encodeURIComponent(String(row.symbol ?? row.ticker ?? "").trim());
+      const sym = encodeURIComponent(extractSymbol(row));
       if (market === "SA") return `https://www.tradingview.com/symbols/TADAWUL-${sym}/`;
       return `https://www.tradingview.com/symbols/${sym}/`;
     }
@@ -419,7 +429,7 @@
       const filtered = rawRows.filter(row => {
         const market = normalizeMarket(row);
         const side = normalizeSide(row);
-        const symbol = String(row.symbol ?? row.ticker ?? "").toLowerCase();
+        const symbol = extractSymbol(row).toLowerCase();
 
         if (state.market !== "ALL" && market !== state.market) return false;
         if (state.side !== "ALL" && side !== state.side) return false;
@@ -452,11 +462,10 @@
       tbody.innerHTML = filtered.map(row => {
         const market = normalizeMarket(row);
         const side = normalizeSide(row);
-        const symbol = row.symbol ?? row.ticker ?? "-";
-        const tf = row.timeframe ?? row.tf ?? row.interval ?? "-";
+        const symbol = extractSymbol(row);
+        const tf = row.tf ?? row.timeframe ?? row.interval ?? "-";
         const price = row.price ?? row.close ?? "-";
-        const quadStatus = row.quad_status ?? row.quad ?? "محقق";
-        const confirm = row.confirmation ?? row.confirm ?? row.pattern ?? "-";
+        const confirm = row.pattern ?? row.confirmation ?? row.confirm ?? "-";
         const chartUrl = buildChartUrl(row);
 
         return `
@@ -466,7 +475,7 @@
             <td><strong><span class="num-ltr">${symbol}</span></strong></td>
             <td><span class="num-ltr">${tf}</span></td>
             <td><span class="num-ltr">${fmtNum(price, 2)}</span></td>
-            <td><span class="ok-tag">${quadStatus}</span></td>
+            <td>${renderQuadStatus(row)}</td>
             <td>${formatStochOrdered(row)}</td>
             <td><span class="num-ltr">${confirm}</span></td>
             <td>${renderVvmColor(row)}</td>
