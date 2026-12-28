@@ -1,54 +1,5 @@
 {
-  "updated_at": "2026-12-28T15:19:45Z",
-  "source": "quad_signals+yahoo_fallback",
-  "rows": [
-    {
-      "market": "sa",
-      "side": "buy",
-      "sym": "4031",
-      "tv": "TADAWUL:4031",
-      "tf": "1D",
-      "price": 19.51,
-      "quad_ok": true,
-      "stoch_9": 28.0,
-      "stoch_14": 19.0,
-      "stoch_40": 16.5,
-      "stoch_60": 15.0,
-      "pattern": "HL",
-      "vvm_color": "green",
-      "vvm_val": 12.0
-    },
-    {
-      "market": "us",
-      "side": "sell",
-      "sym": "PLTR",
-      "tv": "PLTR",
-      "tf": "4h",
-      "price": 206.71,
-      "quad_ok": true,
-      "stoch_9": 58.7,
-      "stoch_14": 86.2,
-      "stoch_40": 90.8,
-      "stoch_60": 94.2,
-      "pattern": "LH",
-      "vvm_color": "red",
-      "vvm_val": 13.09
-    },
-    {
-      "market": "sa",
-      "side": "buy",
-      "sym": "1120",
-      "tv": "TADAWUL:1120",
-      "tf": "1D",
-      "price": 58.65,
-      "quad_ok": true,
-      "stoch_9": 24.3,
-      "stoch_14": 16.0,
-      "stoch_40": 7.7,
-      "stoch_60": 16.0,
-      "pattern": "HL",
-      "vvm_color": "green",
-      "vvm_val": 13.49
-    }
-  ]
+  "updated_at": "2026-12-28T16:07:35Z",
+  "source": "tradingview_closed_strict",
+  "rows": []
 }
