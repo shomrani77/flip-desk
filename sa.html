@@ -103,12 +103,12 @@
         <div style="font-weight:700;font-size:14px;">حاسبة دفعات التجميع / المخاطرة</div>
         <div class="calc-row">
           <div>
-            <label>المخصص للسهم (ر.س)</label>
+            <label for="alloc">المخصص للسهم (ر.س)</label>
             <input id="alloc" type="number" value="10000" min="0" step="500" />
           </div>
           <div>
-            <label>عدد الدفعات</label>
-            <input id=" tranches" type="number" value="3" min="1" max="10" step="1" />
+            <label for="tranches">عدد الدفعات</label>
+            <input id="tranches" type="number" value="3" min="1" max="10" step="1" />
           </div>
         </div>
         <div class="mut" id="calcOut">اختر سهماً لحساب حجم الدفعة التقريبي.</div>
@@ -123,6 +123,7 @@
   <script>
     let allRows = [];
     let activeSym = '';
+    let activePrice = null;
 
     const pick = (r, keys) => {
       for (const k of keys) {
@@ -153,7 +154,7 @@
 
     function updateCalc(price) {
       const alloc = Number(document.getElementById('alloc').value) || 0;
-      const tranches = Math.max(1, Number(document.getElementById(' tranches').value) || 1);
+      const tranches = Math.max(1, Number(document.getElementById('tranches').value) || 1);
       const perTranche = alloc / tranches;
       if (!price || price <= 0) {
         document.getElementById('calcOut').textContent = `قيمة الدفعة: ${perTranche.toFixed(0)} ر.س (لا يتوفر سعر صالح).`;
@@ -176,6 +177,7 @@
       const pbText = fmtNum(pick(r, ['PB', 'pb']));
 
       activeSym = sym;
+      activePrice = priceNum;
       document.getElementById('pSector').textContent = sec;
       document.getElementById('pTitle').textContent = `TADAWUL:${sym}`;
       document.getElementById('pName').textContent = name;
@@ -285,8 +287,8 @@
 
     document.getElementById('q').addEventListener('input', render);
     document.getElementById('sort').addEventListener('change', render);
-    document.getElementById('alloc').addEventListener('input', () => render());
-    document.getElementById(' tranches').addEventListener('input', () => render());
+    document.getElementById('alloc').addEventListener('input', () => updateCalc(activePrice));
+    document.getElementById('tranches').addEventListener('input', () => updateCalc(activePrice));
     load();
   </script>
 </body>
