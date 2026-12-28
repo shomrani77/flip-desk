@@ -5,20 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>TASI Fundamental Desk</title>
   <style>
-    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --acc:#22c55e; }
+    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --acc:#22c55e; --neg:#ef4444; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
-    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:16px; }
+    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; }
     h1 { margin:0; font-size:18px; }
     .mut { color:var(--mut); font-size:13px; }
-    input { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; min-width:220px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
-    table { width:100%; border-collapse:collapse; min-width:680px; }
-    th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:right; font-size:14px; }
-    th { background:#0f172a; color:var(--mut); position:sticky; top:0; }
-    tr:hover { background:#16223b; }
+    input, select { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; }
+    input { min-width:220px; }
+    .grid { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; align-items:start; }
+    @media (max-width:1050px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+    .chart-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:#0f172a; }
+    .chart-frame { width:100%; height:410px; border:0; display:block; background:#0b1220; }
+    .table-wrap { overflow:auto; max-height:520px; }
+    table { width:100%; border-collapse:collapse; min-width:780px; }
+    th, td { padding:9px 11px; border-bottom:1px solid var(--line); text-align:right; font-size:13.5px; white-space:nowrap; }
+    th { background:#0f172a; color:var(--mut); position:sticky; top:0; z-index:1; }
+    tbody tr { cursor:pointer; }
+    tbody tr:hover { background:#16223b; }
+    tbody tr.active { background:#1b2c4d; }
     a { color:#38bdf8; text-decoration:none; }
     .pos { color:var(--acc); font-weight:600; }
+    .neg { color:var(--neg); font-weight:600; }
+    .ltr { direction:ltr; unicode-bidi:isolate; text-align:left; }
+    .btn { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#0f172a; color:var(--txt); }
   </style>
 </head>
 <body>
@@ -29,52 +40,177 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <input id="q" type="search" placeholder="ابحث بالرمز أو الاسم أو القطاع..." />
-      <a href="./" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;">لوحة الأمريكي</a>
+      <select id="sort">
+        <option value="default">الترتيب الافتراضي</option>
+        <option value="chg_desc">التغير % (الأعلى)</option>
+        <option value="liq_desc">السيولة (الأعلى)</option>
+        <option value="div_desc">التوزيعات % (الأعلى)</option>
+        <option value="pe_asc">PE (الأقل)</option>
+      </select>
+      <a class="btn" href="./">لوحة الأمريكي</a>
     </div>
   </header>
 
-  <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th>الرمز</th>
-          <th>الاسم</th>
-          <th>القطاع</th>
-          <th>السعر</th>
-          <th>PE</th>
-          <th>PB</th>
-          <th>التوزيعات %</th>
-          <th>الشارت</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+  <div class="grid">
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الرمز</th>
+            <th>الاسم</th>
+            <th>القطاع</th>
+            <th>السعر</th>
+            <th>التغير %</th>
+            <th>السيولة</th>
+            <th>PE</th>
+            <th>PB</th>
+            <th>التوزيعات %</th>
+            <th>الشارت</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="chart-head">
+        <div>
+          <strong id="chartTitle">الشارت — اختر سهماً</strong>
+          <span class="mut" id="chartSub"></span>
+        </div>
+        <a id="chartExt" href="#" target="_blank" rel="noopener">فتح خارجي</a>
+      </div>
+      <iframe id="tvFrame" class="chart-frame" src="about:blank" loading="lazy"></iframe>
+    </div>
   </div>
 
   <script>
     let allRows = [];
-    const fmt = (v, s = '') => (v === undefined || v === null || v === '') ? '—' : `${v}${s}`;
+    let activeSym = '';
+
+    const pick = (r, keys) => {
+      for (const k of keys) {
+        if (r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '') return r[k];
+      }
+      return null;
+    };
+
+    const toNum = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(String(v).replace(/[,%SARsar\s]/g, ''));
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const fmtNum = (v, suffix = '') => {
+      const n = toNum(v);
+      return n === null ? '—' : `${n}${suffix}`;
+    };
+
+    const fmtLiquidity = (v) => {
+      const n = toNum(v);
+      if (n === null) return '—';
+      if (Math.abs(n) >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+      if (Math.abs(n) >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+      if (Math.abs(n) >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+      return `${n}`;
+    };
+
+    function setChart(sym, name = '') {
+      if (!sym) return;
+      activeSym = sym;
+      const tvUrl = `https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}`;
+      document.getElementById('chartTitle').textContent = `TADAWUL:${sym}`;
+      document.getElementById('chartSub').textContent = name ? ` — ${name}` : '';
+      document.getElementById('chartExt').href = tvUrl;
+
+      const widgetCfg = encodeURIComponent(JSON.stringify({
+        symbol: `TADAWUL:${sym}`,
+        interval: '60',
+        timezone: 'Asia/Riyadh',
+        theme: 'dark',
+        style: '1',
+        locale: 'ar_AE',
+        allow_symbol_change: false,
+        hide_side_toolbar: false
+      }));
+      document.getElementById('tvFrame').src = `https://s.tradingview.com/widgetembed/?frameElementId=tv_sa&symbol=TADAWUL:${encodeURIComponent(sym)}&interval=60&theme=dark&style=1&locale=ar_AE&timezone=Asia%2FRiyadh`;
+      void widgetCfg;
+
+      document.querySelectorAll('tbody tr').forEach(tr => {
+        tr.classList.toggle('active', tr.dataset.sym === sym);
+      });
+    }
 
     function render() {
       const q = document.getElementById('q').value.trim().toLowerCase();
-      const filtered = allRows.filter(r => {
-        const hay = `${r['الرمز']||''} ${r['الاسم']||''} ${r['القطاع']||''}`.toLowerCase();
+      const sort = document.getElementById('sort').value;
+
+      let list = allRows.filter(r => {
+        const sym = String(pick(r, ['الرمز', 'symbol', 'sym']) || '');
+        const name = String(pick(r, ['الاسم', 'name']) || '');
+        const sec = String(pick(r, ['القطاع', 'sector']) || '');
+        const hay = `${sym} ${name} ${sec}`.toLowerCase();
         return !q || hay.includes(q);
       });
-      document.getElementById('rows').innerHTML = filtered.map(r => {
-        const sym = r['الرمز'] || '';
-        const tv = `https://www.tradingview.com/chart/?symbol=TADAWUL:${sym}`;
-        return `<tr>
+
+      const getChg = (r) => toNum(pick(r, ['التغير %', 'التغير', 'change_pct', 'chg', 'change'])) ?? -Infinity;
+      const getLiq = (r) => toNum(pick(r, ['السيولة', 'القيمة المتداولة', 'turnover', 'liquidity', 'volume_sar', 'volume'])) ?? -Infinity;
+      const getDiv = (r) => toNum(pick(r, ['التوزيعات %', 'dividend_yield', 'div'])) ?? -Infinity;
+      const getPe  = (r) => toNum(pick(r, ['PE', 'pe'])) ?? Infinity;
+
+      if (sort === 'chg_desc') list = [...list].sort((a, b) => getChg(b) - getChg(a));
+      if (sort === 'liq_desc') list = [...list].sort((a, b) => getLiq(b) - getLiq(a));
+      if (sort === 'div_desc') list = [...list].sort((a, b) => getDiv(b) - getDiv(a));
+      if (sort === 'pe_asc')   list = [...list].sort((a, b) => getPe(a) - getPe(b));
+
+      const tbody = document.getElementById('rows');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="mut">لا توجد بيانات مطابقة</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const sym = String(pick(r, ['الرمز', 'symbol', 'sym']) || '');
+        const name = String(pick(r, ['الاسم', 'name']) || '—');
+        const sec = String(pick(r, ['القطاع', 'sector']) || '—');
+        const price = fmtNum(pick(r, ['السعر', 'price', 'close']));
+        const chgRaw = toNum(pick(r, ['التغير %', 'التغير', 'change_pct', 'chg', 'change']));
+        const chgText = chgRaw === null ? '—' : `${chgRaw > 0 ? '+' : ''}${chgRaw}%`;
+        const chgClass = chgRaw === null ? 'mut' : (chgRaw >= 0 ? 'pos' : 'neg');
+        const liqText = fmtLiquidity(pick(r, ['السيولة', 'القيمة المتداولة', 'turnover', 'liquidity', 'volume_sar', 'volume']));
+        const pe = fmtNum(pick(r, ['PE', 'pe']));
+        const pb = fmtNum(pick(r, ['PB', 'pb']));
+        const divRaw = toNum(pick(r, ['التوزيعات %', 'dividend_yield', 'div']));
+        const divText = divRaw === null ? '—' : `${divRaw}%`;
+        const tv = `https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}`;
+
+        return `<tr data-sym="${sym}" class="${sym === activeSym ? 'active' : ''}">
           <td><strong>${sym}</strong></td>
-          <td>${fmt(r['الاسم'])}</td>
-          <td class="mut">${fmt(r['القطاع'])}</td>
-          <td>${fmt(r['السعر'])}</td>
-          <td>${fmt(r['PE'])}</td>
-          <td>${fmt(r['PB'])}</td>
-          <td class="pos">${fmt(r['التوزيعات %'], '%')}</td>
-          <td><a href="${tv}" target="_blank" rel="noopener">فتح</a></td>
+          <td class="ltr">${name}</td>
+          <td class="mut ltr">${sec}</td>
+          <td>${price}</td>
+          <td class="${chgClass}">${chgText}</td>
+          <td>${liqText}</td>
+          <td>${pe}</td>
+          <td>${pb}</td>
+          <td class="${divRaw !== null ? 'pos' : 'mut'}">${divText}</td>
+          <td><a href="${tv}" target="_blank" rel="noopener" onclick="event.stopPropagation()">فتح</a></td>
         </tr>`;
-      }).join('') || '<tr><td colspan="8" class="mut">لا توجد بيانات مطابقة</td></tr>';
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-sym]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const sym = tr.dataset.sym;
+          const row = allRows.find(x => String(pick(x, ['الرمز', 'symbol', 'sym']) || '') === sym);
+          setChart(sym, row ? String(pick(row, ['الاسم', 'name']) || '') : '');
+        });
+      });
+
+      if (!activeSym && list.length) {
+        const firstSym = String(pick(list[0], ['الرمز', 'symbol', 'sym']) || '');
+        const firstName = String(pick(list[0], ['الاسم', 'name']) || '');
+        setChart(firstSym, firstName);
+      }
     }
 
     async function load() {
@@ -91,6 +227,7 @@
     }
 
     document.getElementById('q').addEventListener('input', render);
+    document.getElementById('sort').addEventListener('change', render);
     load();
   </script>
 </body>
