@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Quad + VVM Radar (SA & US)</title>
   <style>
-    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --ok:#22c55e; --warn:#f59e0b; --link:#38bdf8; }
+    :root { --bg:#0b1220; --card:#111a2e; --line:#1f2d4a; --txt:#e5ecf6; --mut:#90a4c4; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --link:#38bdf8; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
     header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; }
@@ -14,27 +14,33 @@
     .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     input, select, a.btn { background:#0b1220; border:1px solid var(--line); color:var(--txt); padding:8px 12px; border-radius:8px; text-decoration:none; font-size:13.5px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
-    table { width:100%; border-collapse:collapse; min-width:760px; }
+    table { width:100%; border-collapse:collapse; min-width:860px; }
     th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:right; font-size:13.5px; white-space:nowrap; }
     th { background:#0f172a; color:var(--mut); position:sticky; top:0; }
-    .badge-ok { color:var(--ok); font-weight:700; }
-    .badge-warn { color:var(--warn); font-weight:600; }
+    .buy { color:var(--ok); font-weight:700; }
+    .sell { color:var(--bad); font-weight:700; }
+    .warn { color:var(--warn); font-weight:600; }
     a.tv { color:var(--link); text-decoration:none; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>رادار Quad Rotation + VVM (السعودي والأمريكي)</h1>
-      <div class="mut" id="meta">الشرط الافتراضي: دوران المؤشرين + VVM أخضر بين 12 و 30</div>
+      <h1>رادار Quad Rotation + VVM (السعودي شراء / الأمريكي شراء وبيع)</h1>
+      <div class="mut" id="meta">شراء: (14/40/60 &lt; 20 و 9 ≥ 20 + DIV/HL) | بيع أمريكي: (14/40/60 &gt; 80 و 9 ≤ 80 + DIV/LH)</div>
     </div>
     <div class="controls">
       <select id="mkt">
         <option value="all">كل الأسواق</option>
-        <option value="sa">السعودي (TADAWUL)</option>
+        <option value="sa">السعودي (شراء)</option>
         <option value="us">الأمريكي (US)</option>
       </select>
-      <label class="mut"><input id="strict" type="checkbox" checked /> الشرط الصارم (12–30 وأخضر)</label>
+      <select id="side">
+        <option value="all">شراء وبيع</option>
+        <option value="buy">شراء فقط</option>
+        <option value="sell">بيع فقط (US)</option>
+      </select>
+      <label class="mut"><input id="strict" type="checkbox" checked /> الشرط الصارم (VVM 12–30)</label>
       <input id="q" type="search" placeholder="بحث بالرمز..." />
       <a class="btn" href="./">الأمريكي</a>
       <a class="btn" href="./sa.html">تاسي الأساسي</a>
@@ -46,10 +52,12 @@
       <thead>
         <tr>
           <th>السوق</th>
+          <th>النوع</th>
           <th>الرمز</th>
           <th>الفريم</th>
           <th>السعر</th>
           <th>Quad Rotation</th>
+          <th>التأكيد</th>
           <th>VVM</th>
           <th>قراءة VVM</th>
           <th>الشارت</th>
@@ -65,19 +73,23 @@
 
     function passesFilter(r) {
       const mkt = el('mkt').value;
+      const sideFilter = el('side').value;
       const q = el('q').value.trim().toLowerCase();
       const strict = el('strict').checked;
       const rMkt = String(r.market || '').toLowerCase();
+      const rSide = String(r.side || 'buy').toLowerCase();
       const sym = String(r.sym || '');
 
       if (mkt !== 'all' && rMkt !== mkt) return false;
+      if (sideFilter !== 'all' && rSide !== sideFilter) return false;
       if (q && !sym.toLowerCase().includes(q)) return false;
 
       if (strict) {
         const vvmVal = Number(r.vvm_val);
-        const isGreen = String(r.vvm_color || '').toLowerCase() === 'green';
+        const vvmColor = String(r.vvm_color || '').toLowerCase();
+        const colorOk = rSide === 'sell' ? vvmColor === 'red' : vvmColor === 'green';
         const inRange = Number.isFinite(vvmVal) && vvmVal >= 12 && vvmVal <= 30;
-        if (!r.quad_ok || !isGreen || !inRange) return false;
+        if (!r.quad_ok || !colorOk || !inRange) return false;
       }
       return true;
     }
@@ -86,20 +98,26 @@
       const list = items.filter(passesFilter);
       const tbody = el('rows');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="mut">لا توجد أسهم محققة للشروط حالياً (أو أوقف خيار الشرط الصارم لعرض كل القائمة).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="mut">لا توجد إشارات محققة للشروط حالياً.</td></tr>';
         return;
       }
       tbody.innerHTML = list.map(r => {
         const sym = r.sym || '';
+        const rSide = String(r.side || 'buy').toLowerCase();
         const tvSym = r.tv || (String(r.market).toLowerCase() === 'sa' ? `TADAWUL:${sym}` : sym);
         const vvmColor = String(r.vvm_color || '').toLowerCase();
+        const sideLabel = rSide === 'sell' ? 'بيع' : 'شراء';
+        const sideCls = rSide === 'sell' ? 'sell' : 'buy';
+        const vvmCls = vvmColor === 'green' ? 'buy' : (vvmColor === 'red' ? 'sell' : 'warn');
         return `<tr>
           <td>${String(r.market || '').toUpperCase()}</td>
+          <td class="${sideCls}">${sideLabel}</td>
           <td><strong>${sym}</strong></td>
           <td class="mut">${r.tf || '1D'}</td>
           <td>${r.price ?? '—'}</td>
-          <td class="${r.quad_ok ? 'badge-ok' : 'badge-warn'}">${r.quad_ok ? 'محقق' : 'قيد المراقبة'}</td>
-          <td class="${vvmColor === 'green' ? 'badge-ok' : 'badge-warn'}">${r.vvm_color || '—'}</td>
+          <td class="${r.quad_ok ? 'buy' : 'warn'}">${r.quad_ok ? 'محقق' : 'غير محقق'}</td>
+          <td>${r.pattern || '—'}</td>
+          <td class="${vvmCls}">${r.vvm_color || '—'}</td>
           <td>${r.vvm_val ?? '—'}</td>
           <td><a class="tv" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}" target="_blank" rel="noopener">فتح</a></td>
         </tr>`;
@@ -115,12 +133,12 @@
         el('meta').textContent = `آخر تحديث: ${(data.updated_at || '').slice(0, 16).replace('T', ' ')} UTC — المعروض: ${items.filter(passesFilter).length} من ${items.length}`;
       } catch {
         items = [];
-        el('meta').textContent = 'بانتظار توليد quad-data.json في الخطوة التالية.';
+        el('meta').textContent = 'بانتظار ملف quad-data.json';
       }
       render();
     }
 
-    ['mkt', 'strict', 'q'].forEach(id => el(id).addEventListener(id === 'q' ? 'input' : 'change', render));
+    ['mkt', 'side', 'strict', 'q'].forEach(id => el(id).addEventListener(id === 'q' ? 'input' : 'change', render));
     load();
   </script>
 </body>
