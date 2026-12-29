@@ -116,7 +116,7 @@
       </div>
 
       <div class="note">
-        TradingView يقيّد تضمين بعض رموز <strong>TADAWUL</strong> داخل الإطارات المدمجة، لذا الفتح المباشر أسرع وأدق. استخدم الجدول للفرز الأولي، ثم راجع السلوك السعري والسيولة الفعلية قبل التنفيذ.
+        TradingView يقيّد تضمين بعض رموز <strong>TADAWUL</strong> داخل الإطارات المدمجة، لذا الفتح المباشر أسرع وأدق. لمتابعة خيول الانضغاط (Coil Watch) وخطط ATR راجع <a href="./quad.html">رادار Quad</a>.
       </div>
     </div>
   </div>
@@ -125,6 +125,12 @@
     let allRows = [];
     let activeSym = '';
     let activePrice = null;
+
+    const escapeHtml = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
     const pick = (r, keys) => {
       for (const k of keys) {
@@ -247,16 +253,16 @@
         const divText = divRaw === null ? '—' : `${divRaw}%`;
         const tv = `https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}`;
 
-        return `<tr data-sym="${sym}" class="${sym === activeSym ? 'active' : ''}">
-          <td><strong>${sym}</strong></td>
-          <td class="ltr">${name}</td>
-          <td class="mut ltr">${sec}</td>
-          <td>${price}</td>
-          <td class="${chgClass}">${chgText}</td>
-          <td>${liqText}</td>
-          <td>${pe}</td>
-          <td>${pb}</td>
-          <td class="${divRaw !== null ? 'pos' : 'mut'}">${divText}</td>
+        return `<tr data-sym="${escapeHtml(sym)}" class="${sym === activeSym ? 'active' : ''}">
+          <td><strong>${escapeHtml(sym)}</strong></td>
+          <td class="ltr">${escapeHtml(name)}</td>
+          <td class="mut ltr">${escapeHtml(sec)}</td>
+          <td>${escapeHtml(price)}</td>
+          <td class="${chgClass}">${escapeHtml(chgText)}</td>
+          <td>${escapeHtml(liqText)}</td>
+          <td>${escapeHtml(pe)}</td>
+          <td>${escapeHtml(pb)}</td>
+          <td class="${divRaw !== null ? 'pos' : 'mut'}">${escapeHtml(divText)}</td>
           <td><a href="${tv}" target="_blank" rel="noopener" onclick="event.stopPropagation()">فتح</a></td>
         </tr>`;
       }).join('');
