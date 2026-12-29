@@ -1,156 +1,156 @@
 {
-  "updated_at": "2026-12-29T16:51:17.451226+00:00",
+  "updated_at": "2026-12-29T22:30:15.733790+00:00",
   "source": "market-screener",
   "symbols": [
     {
-      "sym": "FIS",
-      "tv": "NYSE:FIS",
-      "price": 25.16,
-      "chg": 0.6,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.503
-    },
-    {
       "sym": "BBD",
       "tv": "BBD",
-      "price": 2.51,
-      "chg": -0.4,
+      "price": 2.5,
+      "chg": -0.6,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
       "atr": 0.05
     },
     {
-      "sym": "PBR-A",
-      "tv": "PBR-A",
-      "price": 14.68,
-      "chg": 0.75,
+      "sym": "FIS",
+      "tv": "NYSE:FIS",
+      "price": 24.98,
+      "chg": -0.7,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.294
+      "atr": 0.5
     },
     {
-      "sym": "SEB",
-      "tv": "SEB",
-      "price": 3566.9,
-      "chg": -1.49,
+      "sym": "BCS",
+      "tv": "BCS",
+      "price": 20.95,
+      "chg": 0.29,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 71.338
+      "atr": 0.419
     },
     {
       "sym": "CTVA",
       "tv": "CTVA",
-      "price": 7.75,
-      "chg": 0.26,
+      "price": 7.69,
+      "chg": -0.81,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.155
+      "atr": 0.154
     },
     {
-      "sym": "PBF",
-      "tv": "NYSE:PBF",
-      "price": 61.25,
-      "chg": 0.54,
+      "sym": "PBR-A",
+      "tv": "PBR-A",
+      "price": 14.84,
+      "chg": 1.06,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 1.225
-    },
-    {
-      "sym": "TAP",
-      "tv": "NYSE:TAP",
-      "price": 36.71,
-      "chg": -0.03,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.734
-    },
-    {
-      "sym": "DB",
-      "tv": "DB",
-      "price": 32.98,
-      "chg": 0.24,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.66
-    },
-    {
-      "sym": "KSS",
-      "tv": "NYSE:KSS",
-      "price": 22.62,
-      "chg": 2.91,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.452
-    },
-    {
-      "sym": "RUN",
-      "tv": "RUN",
-      "price": 8.32,
-      "chg": 1.34,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.166
-    },
-    {
-      "sym": "VSNT",
-      "tv": "VSNT",
-      "price": 43.37,
-      "chg": 1.47,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.867
+      "atr": 0.297
     },
     {
       "sym": "MRP",
       "tv": "NYSE:MRP",
-      "price": 23.17,
-      "chg": -0.98,
+      "price": 22.68,
+      "chg": -2.14,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.463
+      "atr": 0.454
     },
     {
-      "sym": "M",
-      "tv": "NYSE:M",
-      "price": 17.87,
-      "chg": -0.78,
+      "sym": "TAP",
+      "tv": "NYSE:TAP",
+      "price": 36.73,
+      "chg": 0.07,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.357
+      "atr": 0.735
     },
     {
-      "sym": "ZIM",
-      "tv": "NYSE:ZIM",
-      "price": 33.6,
-      "chg": 0.81,
+      "sym": "VSNT",
+      "tv": "VSNT",
+      "price": 41.83,
+      "chg": -3.56,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.672
+      "atr": 0.837
+    },
+    {
+      "sym": "KSS",
+      "tv": "NYSE:KSS",
+      "price": 22.91,
+      "chg": 1.26,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.458
+    },
+    {
+      "sym": "PBR",
+      "tv": "NYSE:PBR",
+      "price": 16.72,
+      "chg": 1.09,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.334
+    },
+    {
+      "sym": "SEB",
+      "tv": "SEB",
+      "price": 3602.5,
+      "chg": 1.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 72.05
+    },
+    {
+      "sym": "RUN",
+      "tv": "RUN",
+      "price": 8.54,
+      "chg": 2.7,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.171
+    },
+    {
+      "sym": "AA",
+      "tv": "NYSE:AA",
+      "price": 35.67,
+      "chg": -2.21,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.713
     },
     {
       "sym": "CMCSA",
       "tv": "CMCSA",
-      "price": 27.53,
-      "chg": 0.62,
+      "price": 27.45,
+      "chg": -0.31,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.551
+      "atr": 0.549
+    },
+    {
+      "sym": "M",
+      "tv": "NYSE:M",
+      "price": 17.88,
+      "chg": 0.06,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.358
     }
   ]
 }
