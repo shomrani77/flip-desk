@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T01:10:40.297239+00:00",
+  "updated_at": "2026-12-29T08:31:50.398510+00:00",
   "source": "market-screener",
   "symbols": [
     {
@@ -23,16 +23,6 @@
       "atr": 0.05
     },
     {
-      "sym": "SEB",
-      "tv": "SEB",
-      "price": 3566.9,
-      "chg": -1.49,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 71.338
-    },
-    {
       "sym": "PBR-A",
       "tv": "PBR-A",
       "price": 14.68,
@@ -41,6 +31,16 @@
       "vwap": false,
       "ema": false,
       "atr": 0.294
+    },
+    {
+      "sym": "SEB",
+      "tv": "SEB",
+      "price": 3566.9,
+      "chg": -1.49,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 71.338
     },
     {
       "sym": "CTVA",
@@ -53,6 +53,16 @@
       "atr": 0.155
     },
     {
+      "sym": "PBF",
+      "tv": "NYSE:PBF",
+      "price": 61.25,
+      "chg": 0.54,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 1.225
+    },
+    {
       "sym": "TAP",
       "tv": "NYSE:TAP",
       "price": 36.71,
@@ -63,14 +73,14 @@
       "atr": 0.734
     },
     {
-      "sym": "BCS",
-      "tv": "BCS",
-      "price": 20.89,
-      "chg": -0.62,
+      "sym": "DB",
+      "tv": "DB",
+      "price": 32.98,
+      "chg": 0.24,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.418
+      "atr": 0.66
     },
     {
       "sym": "KSS",
@@ -83,16 +93,6 @@
       "atr": 0.452
     },
     {
-      "sym": "PBR",
-      "tv": "NYSE:PBR",
-      "price": 16.54,
-      "chg": 0.98,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.331
-    },
-    {
       "sym": "RUN",
       "tv": "RUN",
       "price": 8.32,
@@ -103,16 +103,6 @@
       "atr": 0.166
     },
     {
-      "sym": "MRP",
-      "tv": "NYSE:MRP",
-      "price": 23.17,
-      "chg": -0.98,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.463
-    },
-    {
       "sym": "VSNT",
       "tv": "VSNT",
       "price": 43.37,
@@ -121,6 +111,16 @@
       "vwap": false,
       "ema": false,
       "atr": 0.867
+    },
+    {
+      "sym": "MRP",
+      "tv": "NYSE:MRP",
+      "price": 23.17,
+      "chg": -0.98,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.463
     },
     {
       "sym": "M",
