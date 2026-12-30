@@ -6,13 +6,16 @@ from pathlib import Path
 
 ROOT = Path(".")
 
+
 def load_json(path: Path, default):
     if not path.exists():
         return default
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+    except Exception as e:
+        print(f"[JSON_ERROR] {path}: {e}")
         return default
+
 
 def parse_num(val):
     if val is None or val == "":
@@ -34,6 +37,7 @@ def parse_num(val):
     except ValueError:
         return None
 
+
 def compute_rsi(closes, period=14):
     if len(closes) < period + 1:
         return None
@@ -49,6 +53,7 @@ def compute_rsi(closes, period=14):
     rs = avg_g / avg_l
     return 100.0 - (100.0 / (1.0 + rs))
 
+
 def compute_ema(values, period):
     if len(values) < period:
         return None
@@ -58,15 +63,20 @@ def compute_ema(values, period):
         ema = v * k + ema * (1.0 - k)
     return ema
 
+
 def compute_cci(highs, lows, closes, period):
     if len(closes) < period:
         return None
-    tp = [(h + l + c) / 3.0 for h, l, c in zip(highs[-period:], lows[-period:], closes[-period:])]
+    tp = [
+        (h + l + c) / 3.0
+        for h, l, c in zip(highs[-period:], lows[-period:], closes[-period:])
+    ]
     mean_tp = sum(tp) / period
     md = sum(abs(x - mean_tp) for x in tp) / period
     if md == 0:
         return 0.0
     return (tp[-1] - mean_tp) / (0.015 * md)
+
 
 def compute_bb(closes, period=20, mult=2.0):
     if len(closes) < period:
@@ -77,14 +87,17 @@ def compute_bb(closes, period=20, mult=2.0):
     sd = math.sqrt(var)
     return mean + mult * sd, mean - mult * sd
 
+
 def fetch_yf_metrics(ticker: str):
     try:
         import yfinance as yf  # type: ignore
-    except ImportError:
+    except ImportError as e:
+        print(f"[YF_IMPORT_ERROR] {ticker}: {e}")
         return {}
     try:
-        d1 = yf.Ticker(ticker).history(period="4mo", interval="1d", auto_adjust=False)
-        d15 = yf.Ticker(ticker).history(period="10d", interval="15m", auto_adjust=False)
+        t = yf.Ticker(ticker)
+        d1 = t.history(period="4mo", interval="1d", auto_adjust=False)
+        d15 = t.history(period="10d", interval="15m", auto_adjust=False)
         out = {}
         if d1 is not None and not d1.empty:
             c1 = [float(x) for x in d1["Close"].dropna().tolist()]
@@ -93,6 +106,9 @@ def fetch_yf_metrics(ticker: str):
             out["volume"] = v1[-1] if v1 else None
             out["ema25"] = compute_ema(c1, 25)
             out["rsi1d"] = compute_rsi(c1, 14)
+        else:
+            print(f"[YF_EMPTY_1D] {ticker}")
+
         if d15 is not None and not d15.empty and len(d15) >= 55:
             h15 = [float(x) for x in d15["High"].tolist()]
             l15 = [float(x) for x in d15["Low"].tolist()]
@@ -113,9 +129,13 @@ def fetch_yf_metrics(ticker: str):
                 "fib_r1": pivot + 0.382 * rng,
                 "fib_s1": pivot - 0.382 * rng,
             })
+        else:
+            print(f"[YF_EMPTY_15M] {ticker} (len={0 if d15 is None else len(d15)})")
         return out
-    except Exception:
+    except Exception as e:
+        print(f"[YF_ERROR] {ticker}: {e}")
         return {}
+
 
 def main():
     watch = load_json(ROOT / "quad-sa-watch.json", {})
@@ -150,8 +170,17 @@ def main():
             continue
         seen.add(key)
 
-        vol = parse_num(src.get("volume") or src.get("daily_volume") or src.get("vol") or src.get("الحجم"))
-        price = parse_num(src.get("price") or src.get("close") or src.get("السعر"))
+        vol = parse_num(
+            src.get("volume")
+            or src.get("daily_volume")
+            or src.get("vol")
+            or src.get("الحجم")
+            or src.get("الكمية")
+            or src.get("الفوليوم")
+        )
+        price = parse_num(
+            src.get("price") or src.get("close") or src.get("السعر")
+        )
         metrics = fetch_yf_metrics(yf_sym) if use_yf else {}
 
         vol_final = metrics.get("volume") if metrics.get("volume") is not None else vol
@@ -183,7 +212,11 @@ def main():
         "cci_queue": cci_queue,
         "open_breakout_queue": open_breakout_queue,
     }
-    (ROOT / "scanner-queues.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    (ROOT / "scanner-queues.json").write_text(
+        json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"[DONE] wrote scanner-queues.json with {len(cci_queue)} rows")
+
 
 if __name__ == "__main__":
     main()
