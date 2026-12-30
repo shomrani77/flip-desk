@@ -1,52 +1,62 @@
 {
-  "updated_at": "2026-12-29T22:30:15.733790+00:00",
+  "updated_at": "2026-12-30T03:07:09.528260+00:00",
   "source": "market-screener",
   "symbols": [
+    {
+      "sym": "FIS",
+      "tv": "NYSE:FIS",
+      "price": 24.95,
+      "chg": -0.83,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.499
+    },
     {
       "sym": "BBD",
       "tv": "BBD",
       "price": 2.5,
-      "chg": -0.6,
+      "chg": -0.4,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
       "atr": 0.05
     },
     {
-      "sym": "FIS",
-      "tv": "NYSE:FIS",
-      "price": 24.98,
-      "chg": -0.7,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.5
-    },
-    {
-      "sym": "BCS",
-      "tv": "BCS",
-      "price": 20.95,
-      "chg": 0.29,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.419
-    },
-    {
       "sym": "CTVA",
       "tv": "CTVA",
-      "price": 7.69,
-      "chg": -0.81,
+      "price": 7.7,
+      "chg": -0.65,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
       "atr": 0.154
     },
     {
+      "sym": "BCS",
+      "tv": "BCS",
+      "price": 20.89,
+      "chg": 0.0,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.418
+    },
+    {
+      "sym": "VSNT",
+      "tv": "VSNT",
+      "price": 41.99,
+      "chg": -3.18,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.84
+    },
+    {
       "sym": "PBR-A",
       "tv": "PBR-A",
-      "price": 14.84,
-      "chg": 1.06,
+      "price": 14.85,
+      "chg": 1.16,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
@@ -55,38 +65,28 @@
     {
       "sym": "MRP",
       "tv": "NYSE:MRP",
-      "price": 22.68,
-      "chg": -2.14,
+      "price": 22.65,
+      "chg": -2.24,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.454
+      "atr": 0.453
     },
     {
       "sym": "TAP",
       "tv": "NYSE:TAP",
-      "price": 36.73,
-      "chg": 0.07,
+      "price": 36.87,
+      "chg": 0.44,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.735
-    },
-    {
-      "sym": "VSNT",
-      "tv": "VSNT",
-      "price": 41.83,
-      "chg": -3.56,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.837
+      "atr": 0.737
     },
     {
       "sym": "KSS",
       "tv": "NYSE:KSS",
-      "price": 22.91,
-      "chg": 1.26,
+      "price": 22.89,
+      "chg": 1.19,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
@@ -95,62 +95,62 @@
     {
       "sym": "PBR",
       "tv": "NYSE:PBR",
-      "price": 16.72,
-      "chg": 1.09,
+      "price": 16.67,
+      "chg": 0.79,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.334
+      "atr": 0.333
     },
     {
       "sym": "SEB",
       "tv": "SEB",
-      "price": 3602.5,
-      "chg": 1.0,
+      "price": 3595.32,
+      "chg": 0.8,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 72.05
-    },
-    {
-      "sym": "RUN",
-      "tv": "RUN",
-      "price": 8.54,
-      "chg": 2.7,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.171
-    },
-    {
-      "sym": "AA",
-      "tv": "NYSE:AA",
-      "price": 35.67,
-      "chg": -2.21,
-      "rvol": 1.0,
-      "vwap": false,
-      "ema": false,
-      "atr": 0.713
+      "atr": 71.906
     },
     {
       "sym": "CMCSA",
       "tv": "CMCSA",
-      "price": 27.45,
-      "chg": -0.31,
+      "price": 27.51,
+      "chg": -0.07,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.549
+      "atr": 0.55
     },
     {
       "sym": "M",
       "tv": "NYSE:M",
-      "price": 17.88,
-      "chg": 0.06,
+      "price": 17.84,
+      "chg": -0.17,
       "rvol": 1.0,
       "vwap": false,
       "ema": false,
-      "atr": 0.358
+      "atr": 0.357
+    },
+    {
+      "sym": "AA",
+      "tv": "NYSE:AA",
+      "price": 35.71,
+      "chg": -2.11,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.714
+    },
+    {
+      "sym": "SMCI",
+      "tv": "SMCI",
+      "price": 26.34,
+      "chg": -1.46,
+      "rvol": 1.0,
+      "vwap": false,
+      "ema": false,
+      "atr": 0.527
     }
   ]
 }
