@@ -7,63 +7,67 @@
 
   function roundDecimalsInCell(text, isRsiCol) {
     if (!text || !text.includes(".")) return text;
-    return text.replace(/(-?\d+)\.(\d{2,})/g, function (match) {
+    return text.replace(/-?\d+\.\d{2,}/g, function (match) {
       const digits = isRsiCol ? 1 : 2;
       return roundValue(match, digits);
     });
   }
 
   function applyDecimalRounding() {
-    const tables = document.querySelectorAll("table");
-    tables.forEach((tbl) => {
-      const headers = Array.from(tbl.querySelectorAll("thead th")).map((th) =>
-        (th.textContent || "").trim()
-      );
-      const rsiCols = new Set();
-      const targetCols = new Set();
+    try {
+      const tables = document.querySelectorAll("table");
+      tables.forEach((tbl) => {
+        const headers = Array.from(tbl.querySelectorAll("thead th")).map((th) =>
+          (th.textContent || "").trim()
+        );
+        const rsiCols = new Set();
+        const targetCols = new Set();
 
-      headers.forEach((h, idx) => {
-        if (/CCI|Fib|BB|RSI/i.test(h)) targetCols.add(idx);
-        if (/RSI/i.test(h) && !/CCI|Fib|BB/i.test(h)) rsiCols.add(idx);
-      });
+        headers.forEach((h, idx) => {
+          if (/CCI|Fib|BB|RSI/i.test(h)) targetCols.add(idx);
+          if (/RSI/i.test(h) && !/CCI|Fib|BB/i.test(h)) rsiCols.add(idx);
+        });
 
-      tbl.querySelectorAll("tbody tr").forEach((tr) => {
-        const tds = tr.querySelectorAll("td");
-        tds.forEach((td, idx) => {
-          if (targetCols.size && !targetCols.has(idx)) return;
-          if (td.querySelector("button, input, select, a")) return;
-          const original = td.textContent || "";
-          const rounded = roundDecimalsInCell(original, rsiCols.has(idx));
-          if (rounded !== original) {
-            td.textContent = rounded;
-          }
+        tbl.querySelectorAll("tbody tr").forEach((tr) => {
+          const tds = tr.querySelectorAll("td");
+          tds.forEach((td, idx) => {
+            if (targetCols.size && !targetCols.has(idx)) return;
+            if (td.querySelector("button, input, select, a")) return;
+            const original = td.textContent || "";
+            const rounded = roundDecimalsInCell(original, rsiCols.has(idx));
+            if (rounded !== original) {
+              td.textContent = rounded;
+            }
+          });
         });
       });
-    });
+    } catch (_) {
+      // تجاهل أي خطأ عرض حتى لا تتعطل الصفحة
+    }
   }
 
-  let observer = null;
-
-  function observeRoot() {
-    const target = document.body || document.documentElement;
-    if (!target || !observer) return;
-    observer.observe(target, { childList: true, subtree: true });
+  let timer = null;
+  function scheduleRounding() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(applyDecimalRounding, 120);
   }
 
-  observer = new MutationObserver(() => {
-    observer.disconnect();
-    applyDecimalRounding();
-    observeRoot();
+  const observer = new MutationObserver(() => {
+    scheduleRounding();
   });
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      applyDecimalRounding();
-      observeRoot();
-    });
-  } else {
+  function start() {
     applyDecimalRounding();
-    observeRoot();
+    const target = document.body || document.documentElement;
+    if (target) {
+      observer.observe(target, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
   }
 })();
 </script>
