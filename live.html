@@ -150,6 +150,7 @@
       border-radius: 8px;
       padding: 9px;
       font-size: 12px;
+      line-height: 1.6;
     }
     .mini .sym { font-weight: 800; color: var(--cyan); font-size: 13.5px; }
     .ticker-bar {
@@ -165,6 +166,7 @@
       font-size: 12.5px;
     }
     .ltr { direction: ltr; unicode-bidi: isolate; text-align: left; }
+    bdi { unicode-bidi: isolate; }
     a.lnk { color: var(--blue); text-decoration: none; font-weight: 600; }
   </style>
 </head>
@@ -212,7 +214,7 @@
 
       <div class="box">
         <div class="box-hd">
-          <span>Active Runners — مراقبة السوق السعودي (SA Coil Watch 🐎)</span>
+          <span>Active Runners — مراقبة السوق السعودي SA Coil Watch</span>
           <span class="box-sub" id="runMeta">0 tracked</span>
         </div>
         <div class="tbl-wrap">
@@ -265,7 +267,7 @@
   </div>
 
   <div class="ticker-bar">
-    <div id="newsText"><strong>FEED:</strong> قراءة feeds المستودع المجدولة (quad-data.json + quad-sa-watch.json + sa-data.json).</div>
+    <div id="newsText"><strong>FEED:</strong> قراءة ملفات المستودع المجدولة <bdi>quad-data.json</bdi> + <bdi>quad-sa-watch.json</bdi> + <bdi>sa-data.json</bdi></div>
     <div class="box-sub" id="syncTime">آخر مزامنة: —</div>
   </div>
 
@@ -275,6 +277,14 @@
 
     const esc = (v) => String(v ?? '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const pick = (obj, keys) => {
+      if (!obj || typeof obj !== 'object') return null;
+      for (const k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') return obj[k];
+      }
+      return null;
+    };
 
     const num = (v) => {
       if (v === null || v === undefined || v === '') return null;
@@ -299,10 +309,10 @@
     }
 
     function renderMomentum(quadData) {
-      const rows = Array.isArray(quadData?.rows) ? quadData.rows : [];
+      const rows = Array.isArray(quadData?.rows) ? quadData.rows : (Array.isArray(quadData?.items) ? quadData.items : []);
       const strictRows = rows.filter(r => {
-        const s = r.strict ?? r.is_strict ?? r.pass_strict ?? true;
-        return Boolean(s);
+        const s = pick(r, ['strict', 'is_strict', 'pass_strict']);
+        return s === null ? true : Boolean(s);
       });
 
       document.getElementById('momMeta').textContent = `${strictRows.length} qualifying / ${rows.length} total`;
@@ -314,33 +324,54 @@
       }
 
       tbody.innerHTML = strictRows.map(r => {
-        const market = r.market || r.exchange || 'US';
-        const sym = r.symbol || r.sym || '—';
-        const side = String(r.side || r.type || '').toUpperCase();
+        const market = pick(r, ['market', 'exchange', 'السوق']) || 'US';
+        const sym = pick(r, ['symbol', 'sym', 'الرمز']) || '—';
+        const side = String(pick(r, ['side', 'type', 'النوع']) || '').toUpperCase();
         const pillCls = side.includes('BUY') || side.includes('شراء') ? 'buy' : (side.includes('SELL') || side.includes('بيع') ? 'sell' : '');
-        const price = r.price ?? r.close ?? '—';
-        const tf = r.tf || r.timeframe || '1D';
-        const quad = r.quad_rotation || r.quad || '—';
-        const vvm = r.vvm_state || r.vvm || '—';
-        const conf = r.confirmation || r.confirm || '—';
-        const tvSym = market === 'SA' || market === 'TADAWUL' ? `TADAWUL:${sym}` : sym;
+        const price = pick(r, ['price', 'close', 'السعر']) ?? '—';
+        const tf = pick(r, ['tf', 'timeframe', 'الفريم']) || '1D';
+        const quad = pick(r, ['quad_rotation', 'quad']) || '—';
+        const vvm = pick(r, ['vvm_state', 'vvm']) || '—';
+        const conf = pick(r, ['confirmation', 'confirm', 'التأكيد']) || '—';
+        const tvSym = String(market).toUpperCase() === 'SA' || String(market).toUpperCase() === 'TADAWUL' ? `TADAWUL:${sym}` : sym;
 
         return `<tr>
-          <td>${esc(market)}</td>
-          <td><strong>${esc(sym)}</strong></td>
-          <td><span class="pill ${pillCls}">${esc(side || 'SIGNAL')}</span></td>
-          <td>${esc(price)}</td>
-          <td>${esc(tf)}</td>
-          <td class="pos">${esc(quad)}</td>
-          <td>${esc(vvm)}</td>
-          <td>${esc(conf)}</td>
+          <td><bdi>${esc(market)}</bdi></td>
+          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+          <td><span class="pill ${pillCls}"><bdi>${esc(side || 'SIGNAL')}</bdi></span></td>
+          <td><bdi>${esc(price)}</bdi></td>
+          <td><bdi>${esc(tf)}</bdi></td>
+          <td class="pos"><bdi>${esc(quad)}</bdi></td>
+          <td><bdi>${esc(vvm)}</bdi></td>
+          <td><bdi>${esc(conf)}</bdi></td>
           <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}">فتح</a></td>
         </tr>`;
       }).join('');
     }
 
     function renderWatch(watchData) {
-      const items = Array.isArray(watchData?.items) ? watchData.items : (Array.isArray(watchData?.rows) ? watchData.rows : []);
+      const rawItems =
+        Array.isArray(watchData?.items) ? watchData.items :
+        Array.isArray(watchData?.rows) ? watchData.rows :
+        Array.isArray(watchData?.watch) ? watchData.watch :
+        Array.isArray(watchData) ? watchData : [];
+
+      const items = rawItems.map(it => {
+        const plan = it?.plan || it?.atr || it?.trade_plan || {};
+        return {
+          symbol: pick(it, ['symbol', 'sym', 'ticker', 'الرمز']) || '—',
+          name: pick(it, ['name', 'company', 'الاسم']) || '—',
+          state: pick(it, ['state', 'status', 'الحالة']) || 'COIL_WATCH',
+          level: pick(it, ['level', 'coil_level', 'tier', 'المستوى']) || '—',
+          price: pick(it, ['price', 'close', 'last', 'السعر']) ?? '—',
+          entry: pick(it, ['entry', 'trigger', 'trigger_price', 'دخول']) ?? pick(plan, ['entry', 'trigger']) ?? '—',
+          stop: pick(it, ['stop', 'sl', 'stop_loss', 'وقف']) ?? pick(plan, ['stop', 'sl']) ?? '—',
+          tp1: pick(it, ['tp1', 'target1', 'tp_1', 'هدف1']) ?? pick(plan, ['tp1', 'target1']) ?? '—',
+          tp2: pick(it, ['tp2', 'target2', 'tp_2', 'هدف2']) ?? pick(plan, ['tp2', 'target2']) ?? '—',
+          rr: pick(it, ['rr', 'r_r', 'risk_reward']) ?? pick(plan, ['rr', 'r_r']) ?? '1:1.5'
+        };
+      });
+
       document.getElementById('runMeta').textContent = `${items.length} tracked`;
 
       const tbody = document.getElementById('runRows');
@@ -349,49 +380,37 @@
       if (!items.length) {
         tbody.innerHTML = '<tr><td colspan="10" class="box-sub">لا توجد أسهم مراقبة حالياً.</td></tr>';
         mini.innerHTML = '<div class="mini box-sub">لا توجد خطط ATR متاحة.</div>';
+        document.getElementById('alertList').innerHTML = '<div class="box-sub">لا توجد تنبيهات حالياً.</div>';
+        document.getElementById('alertCount').textContent = '0';
         return;
       }
 
-      tbody.innerHTML = items.map(it => {
-        const sym = it.symbol || it.sym || '—';
-        const name = it.name || '—';
-        const state = it.state || 'COIL_WATCH';
-        const level = it.level || '—';
-        const price = it.price ?? '—';
-        const entry = it.entry ?? '—';
-        const stop = it.stop ?? '—';
-        const tp1 = it.tp1 ?? '—';
-        const tp2 = it.tp2 ?? '—';
-        const rr = it.rr || '1:1.5';
-
-        return `<tr>
-          <td><strong>${esc(sym)}</strong></td>
-          <td class="ltr">${esc(name)}</td>
-          <td><span class="pill">${esc(state)}</span></td>
-          <td class="warn">${esc(level)}</td>
-          <td>${esc(price)}</td>
-          <td>${esc(entry)}</td>
-          <td class="neg">${esc(stop)}</td>
-          <td class="pos">${esc(tp1)} / ${esc(tp2)}</td>
-          <td>${esc(rr)}</td>
-          <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}">فتح</a></td>
-        </tr>`;
-      }).join('');
+      tbody.innerHTML = items.map(it => `<tr>
+        <td><strong><bdi>${esc(it.symbol)}</bdi></strong></td>
+        <td class="ltr">${esc(it.name)}</td>
+        <td><span class="pill"><bdi>${esc(it.state)}</bdi></span></td>
+        <td class="warn"><bdi>${esc(it.level)}</bdi></td>
+        <td><bdi>${esc(it.price)}</bdi></td>
+        <td><bdi>${esc(it.entry)}</bdi></td>
+        <td class="neg"><bdi>${esc(it.stop)}</bdi></td>
+        <td class="pos"><bdi>${esc(it.tp1)}</bdi> / <bdi>${esc(it.tp2)}</bdi></td>
+        <td><bdi>${esc(it.rr)}</bdi></td>
+        <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(it.symbol)}">فتح</a></td>
+      </tr>`).join('');
 
       mini.innerHTML = items.slice(0, 4).map(it => `
         <div class="mini">
-          <div class="sym">${esc(it.symbol)} · ${esc(it.level || '')}</div>
-          <div>السعر: ${esc(it.price)} | دخول: ${esc(it.entry)}</div>
-          <div class="box-sub">وقف: ${esc(it.stop)} · R:R ${esc(it.rr || '1:1.5')}</div>
+          <div class="sym"><bdi>${esc(it.symbol)}</bdi> · <bdi>${esc(it.level)}</bdi></div>
+          <div>السعر: <bdi>${esc(it.price)}</bdi> | دخول: <bdi>${esc(it.entry)}</bdi></div>
+          <div class="box-sub">وقف: <bdi>${esc(it.stop)}</bdi> · R:R <bdi>${esc(it.rr)}</bdi></div>
         </div>
       `).join('');
 
       const key = items.map(x => `${x.symbol}:${x.state}:${x.entry}`).join('|');
-      const alertList = document.getElementById('alertList');
-      alertList.innerHTML = items.map(it => `
+      document.getElementById('alertList').innerHTML = items.map(it => `
         <div class="alert-item">
-          <div><strong>${esc(it.symbol)}</strong> (${esc(it.level || 'COIL')}) — تفعيل ${esc(it.entry)}</div>
-          <div class="box-sub">R:R ${esc(it.rr || '1:1.5')}</div>
+          <div><strong><bdi>${esc(it.symbol)}</bdi></strong> <bdi>${esc(it.level)}</bdi> — تفعيل <bdi>${esc(it.entry)}</bdi></div>
+          <div class="box-sub">R:R <bdi>${esc(it.rr)}</bdi></div>
         </div>
       `).join('');
       document.getElementById('alertCount').textContent = String(items.length);
@@ -408,9 +427,9 @@
       const map = new Map();
 
       for (const r of rows) {
-        const sec = r['القطاع'] || r.sector || 'Other';
-        const chg = num(r['التغير %'] ?? r.change_pct ?? r.chg);
-        const divY = num(r['التوزيعات %'] ?? r.dividend_yield);
+        const sec = pick(r, ['القطاع', 'sector']) || 'Other';
+        const chg = num(pick(r, ['التغير %', 'change_pct', 'chg']));
+        const divY = num(pick(r, ['التوزيعات %', 'dividend_yield']));
         const metric = chg !== null ? chg : divY;
         if (metric === null) continue;
         const cur = map.get(sec) || { sum: 0, count: 0 };
@@ -438,7 +457,7 @@
           <div class="sec-row">
             <div class="ltr">${esc(x.sec)}</div>
             <div class="bar-bg"><div class="bar-fill ${isNeg ? 'neg' : ''}" style="width:${pct}%"></div></div>
-            <div class="${isNeg ? 'neg' : 'pos'}">${x.avg > 0 ? '+' : ''}${x.avg.toFixed(2)}%</div>
+            <div class="${isNeg ? 'neg' : 'pos'}"><bdi>${x.avg > 0 ? '+' : ''}${x.avg.toFixed(2)}%</bdi></div>
           </div>
         `;
       }).join('');
