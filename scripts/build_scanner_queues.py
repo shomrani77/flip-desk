@@ -17,6 +17,30 @@ def load_json(path: Path, default):
         return default
 
 
+def load_from_dirs(name: str, default):
+    search_dirs = [ROOT, ROOT / "out", Path("/tmp/flip-desk-src")]
+    for d in search_dirs:
+        p = d / name
+        if p.exists():
+            data = load_json(p, default)
+            if data not in (None, {}, []):
+                print(f"[SRC_OK] {p}")
+                return data
+    print(f"[SRC_MISSING] {name}")
+    return default
+
+
+def extract_records(data, keys):
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for k in keys:
+            val = data.get(k)
+            if isinstance(val, list) and val:
+                return val
+    return []
+
+
 def parse_num(val):
     if val is None or val == "":
         return None
@@ -138,23 +162,29 @@ def fetch_yf_metrics(ticker: str):
 
 
 def main():
-    watch = load_json(ROOT / "quad-sa-watch.json", {})
-    quad = load_json(ROOT / "quad-data.json", {})
-    sa_data = load_json(ROOT / "sa-data.json", {})
+    watch = load_from_dirs("quad-sa-watch.json", {})
+    quad = load_from_dirs("quad-data.json", {})
+    sa_data = load_from_dirs("sa-data.json", {})
+
+    watch_rows = extract_records(watch, ("items", "rows", "data"))
+    quad_rows = extract_records(quad, ("rows", "items", "data"))
+    sa_rows = extract_records(sa_data, ("rows", "items", "data"))
+
+    print(f"[COUNTS] watch={len(watch_rows)} quad={len(quad_rows)} sa={len(sa_rows)}")
 
     candidates = []
-    for it in (watch.get("items") or []):
-        sym = str(it.get("symbol") or "").strip()
+    for it in watch_rows:
+        sym = str(it.get("symbol") or it.get("الرمز") or "").strip()
         if sym:
             candidates.append(("SA", f"{sym}.SR", sym, "BUY", it))
-    for r in (quad.get("rows") or []):
-        sym = str(r.get("symbol") or "").strip()
+    for r in quad_rows:
+        sym = str(r.get("symbol") or r.get("الرمز") or "").strip()
         mkt = "SA" if str(r.get("market") or "").upper() in ("SA", "TADAWUL") else "US"
         side = "SELL" if str(r.get("side") or "").upper() in ("SELL", "SHORT") else "BUY"
         if sym:
             yf_sym = f"{sym}.SR" if mkt == "SA" else sym
             candidates.append((mkt, yf_sym, sym, side, r))
-    for r in (sa_data.get("rows") or [])[:15]:
+    for r in sa_rows[:15]:
         sym = str(r.get("الرمز") or r.get("symbol") or "").strip()
         if sym:
             candidates.append(("SA", f"{sym}.SR", sym, "BUY", r))
