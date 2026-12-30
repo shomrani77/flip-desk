@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FLIP DESK | STREAM MODE</title>
+  <style>
+    :root {
+      --bg: #07192d;
+      --panel: #0b233f;
+      --panel-2: #0e2d50;
+      --line: #1d4b7a;
+      --txt: #e9f4ff;
+      --mut: #8db3d6;
+      --cyan: #22d3ee;
+      --blue: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #0d2b4d 0%, var(--bg) 65%);
+      color: var(--txt);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      padding: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.4px; }
+    .tag {
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, select, input {
+      background: #07192d;
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .box-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .box-sub { color: var(--mut); font-size: 11.5px; font-weight: 400; }
+    .tbl-wrap { overflow: auto; max-height: 300px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(29, 75, 122, 0.55);
+      text-align: right;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    th { color: var(--mut); background: #091e36; position: sticky; top: 0; z-index: 1; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    .pos { color: var(--pos); font-weight: 700; }
+    .neg { color: var(--neg); font-weight: 700; }
+    .warn { color: var(--warn); font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+    }
+    .pill.buy {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+    .pill.sell {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+    .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
+    .alert-item {
+      background: #07192d;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-right: 3px solid var(--cyan);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sectors { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sec-row { display: grid; grid-template-columns: 1.2fr 2fr 0.7fr; gap: 8px; align-items: center; font-size: 12px; }
+    .bar-bg { height: 9px; background: #07192d; border-radius: 999px; overflow: hidden; border: 1px solid rgba(29, 75, 122, 0.6); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, var(--cyan)); }
+    .bar-fill.neg { background: linear-gradient(90deg, #e11d48, var(--neg)); }
+    .mini-cards { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mini {
+      background: #07192d;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+    }
+    .mini .sym { font-weight: 800; color: var(--cyan); font-size: 13.5px; }
+    .ticker-bar {
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; text-align: left; }
+    a.lnk { color: var(--blue); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>FLIP DESK</h1>
+      <span class="tag">STREAM MODE</span>
+      <span class="box-sub" id="clock">جارٍ المزامنة...</span>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="voiceBtn" type="button">Voice: ON</button>
+      <button class="btn" id="refreshBtn" type="button">تحديث الآن</button>
+      <a class="btn" href="./quad.html">رادار Quad</a>
+      <a class="btn" href="./sa.html">تاسي الأساسي</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stack">
+      <div class="box">
+        <div class="box-hd">
+          <span>New Momentum — إشارات Quad + VVM الصارمة</span>
+          <span class="box-sub" id="momMeta">0 qualifying</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>السوق</th>
+                <th>الرمز</th>
+                <th>النوع</th>
+                <th>السعر</th>
+                <th>الفريم</th>
+                <th>Quad</th>
+                <th>VVM</th>
+                <th>التأكيد</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="momRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Active Runners — مراقبة السوق السعودي (SA Coil Watch 🐎)</span>
+          <span class="box-sub" id="runMeta">0 tracked</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>الاسم</th>
+                <th>الحالة</th>
+                <th>المستوى</th>
+                <th>السعر</th>
+                <th>دخول</th>
+                <th>وقف</th>
+                <th>TP1 / TP2</th>
+                <th>R:R</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="runRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="box">
+        <div class="box-hd">
+          <span>Voice Alerts — سجل التنبيهات</span>
+          <span class="box-sub" id="alertCount">0</span>
+        </div>
+        <div class="alerts" id="alertList"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Sector Momentum — زخم قطاعات تاسي</span>
+          <span class="box-sub">من sa-data.json</span>
+        </div>
+        <div class="sectors" id="sectorList"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Momentum Highlights — أبرز المراقبة</span>
+          <span class="box-sub">ATR Plans</span>
+        </div>
+        <div class="mini-cards" id="miniCards"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker-bar">
+    <div id="newsText"><strong>FEED:</strong> قراءة feeds المستودع المجدولة (quad-data.json + quad-sa-watch.json + sa-data.json).</div>
+    <div class="box-sub" id="syncTime">آخر مزامنة: —</div>
+  </div>
+
+  <script>
+    let voiceEnabled = true;
+    let lastSpokenKey = '';
+
+    const esc = (v) => String(v ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const num = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(String(v).replace(/[,%\s]/g, ''));
+      return Number.isFinite(n) ? n : null;
+    };
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    async function fetchJson(path) {
+      const r = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(path);
+      return r.json();
+    }
+
+    function renderMomentum(quadData) {
+      const rows = Array.isArray(quadData?.rows) ? quadData.rows : [];
+      const strictRows = rows.filter(r => {
+        const s = r.strict ?? r.is_strict ?? r.pass_strict ?? true;
+        return Boolean(s);
+      });
+
+      document.getElementById('momMeta').textContent = `${strictRows.length} qualifying / ${rows.length} total`;
+      const tbody = document.getElementById('momRows');
+
+      if (!strictRows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="box-sub">لا توجد إشارات صارمة محققة في اللقطة الحالية.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = strictRows.map(r => {
+        const market = r.market || r.exchange || 'US';
+        const sym = r.symbol || r.sym || '—';
+        const side = String(r.side || r.type || '').toUpperCase();
+        const pillCls = side.includes('BUY') || side.includes('شراء') ? 'buy' : (side.includes('SELL') || side.includes('بيع') ? 'sell' : '');
+        const price = r.price ?? r.close ?? '—';
+        const tf = r.tf || r.timeframe || '1D';
+        const quad = r.quad_rotation || r.quad || '—';
+        const vvm = r.vvm_state || r.vvm || '—';
+        const conf = r.confirmation || r.confirm || '—';
+        const tvSym = market === 'SA' || market === 'TADAWUL' ? `TADAWUL:${sym}` : sym;
+
+        return `<tr>
+          <td>${esc(market)}</td>
+          <td><strong>${esc(sym)}</strong></td>
+          <td><span class="pill ${pillCls}">${esc(side || 'SIGNAL')}</span></td>
+          <td>${esc(price)}</td>
+          <td>${esc(tf)}</td>
+          <td class="pos">${esc(quad)}</td>
+          <td>${esc(vvm)}</td>
+          <td>${esc(conf)}</td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}">فتح</a></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderWatch(watchData) {
+      const items = Array.isArray(watchData?.items) ? watchData.items : (Array.isArray(watchData?.rows) ? watchData.rows : []);
+      document.getElementById('runMeta').textContent = `${items.length} tracked`;
+
+      const tbody = document.getElementById('runRows');
+      const mini = document.getElementById('miniCards');
+
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="box-sub">لا توجد أسهم مراقبة حالياً.</td></tr>';
+        mini.innerHTML = '<div class="mini box-sub">لا توجد خطط ATR متاحة.</div>';
+        return;
+      }
+
+      tbody.innerHTML = items.map(it => {
+        const sym = it.symbol || it.sym || '—';
+        const name = it.name || '—';
+        const state = it.state || 'COIL_WATCH';
+        const level = it.level || '—';
+        const price = it.price ?? '—';
+        const entry = it.entry ?? '—';
+        const stop = it.stop ?? '—';
+        const tp1 = it.tp1 ?? '—';
+        const tp2 = it.tp2 ?? '—';
+        const rr = it.rr || '1:1.5';
+
+        return `<tr>
+          <td><strong>${esc(sym)}</strong></td>
+          <td class="ltr">${esc(name)}</td>
+          <td><span class="pill">${esc(state)}</span></td>
+          <td class="warn">${esc(level)}</td>
+          <td>${esc(price)}</td>
+          <td>${esc(entry)}</td>
+          <td class="neg">${esc(stop)}</td>
+          <td class="pos">${esc(tp1)} / ${esc(tp2)}</td>
+          <td>${esc(rr)}</td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(sym)}">فتح</a></td>
+        </tr>`;
+      }).join('');
+
+      mini.innerHTML = items.slice(0, 4).map(it => `
+        <div class="mini">
+          <div class="sym">${esc(it.symbol)} · ${esc(it.level || '')}</div>
+          <div>السعر: ${esc(it.price)} | دخول: ${esc(it.entry)}</div>
+          <div class="box-sub">وقف: ${esc(it.stop)} · R:R ${esc(it.rr || '1:1.5')}</div>
+        </div>
+      `).join('');
+
+      const key = items.map(x => `${x.symbol}:${x.state}:${x.entry}`).join('|');
+      const alertList = document.getElementById('alertList');
+      alertList.innerHTML = items.map(it => `
+        <div class="alert-item">
+          <div><strong>${esc(it.symbol)}</strong> (${esc(it.level || 'COIL')}) — تفعيل ${esc(it.entry)}</div>
+          <div class="box-sub">R:R ${esc(it.rr || '1:1.5')}</div>
+        </div>
+      `).join('');
+      document.getElementById('alertCount').textContent = String(items.length);
+
+      if (key && key !== lastSpokenKey) {
+        lastSpokenKey = key;
+        const top = items[0];
+        speak(`Coil watch alert. ${top.symbol} at ${top.price}`);
+      }
+    }
+
+    function renderSectors(saData) {
+      const rows = Array.isArray(saData?.rows) ? saData.rows : [];
+      const map = new Map();
+
+      for (const r of rows) {
+        const sec = r['القطاع'] || r.sector || 'Other';
+        const chg = num(r['التغير %'] ?? r.change_pct ?? r.chg);
+        const divY = num(r['التوزيعات %'] ?? r.dividend_yield);
+        const metric = chg !== null ? chg : divY;
+        if (metric === null) continue;
+        const cur = map.get(sec) || { sum: 0, count: 0 };
+        cur.sum += metric;
+        cur.count += 1;
+        map.set(sec, cur);
+      }
+
+      const list = [...map.entries()]
+        .map(([sec, v]) => ({ sec, avg: v.sum / v.count }))
+        .sort((a, b) => b.avg - a.avg)
+        .slice(0, 6);
+
+      const container = document.getElementById('sectorList');
+      if (!list.length) {
+        container.innerHTML = '<div class="box-sub">لا توجد بيانات قطاعات كافية.</div>';
+        return;
+      }
+
+      const maxAbs = Math.max(...list.map(x => Math.abs(x.avg)), 1);
+      container.innerHTML = list.map(x => {
+        const pct = Math.min(100, Math.round((Math.abs(x.avg) / maxAbs) * 100));
+        const isNeg = x.avg < 0;
+        return `
+          <div class="sec-row">
+            <div class="ltr">${esc(x.sec)}</div>
+            <div class="bar-bg"><div class="bar-fill ${isNeg ? 'neg' : ''}" style="width:${pct}%"></div></div>
+            <div class="${isNeg ? 'neg' : 'pos'}">${x.avg > 0 ? '+' : ''}${x.avg.toFixed(2)}%</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function syncAll() {
+      const [quadRes, watchRes, saRes] = await Promise.allSettled([
+        fetchJson('./quad-data.json'),
+        fetchJson('./quad-sa-watch.json'),
+        fetchJson('./sa-data.json')
+      ]);
+
+      if (quadRes.status === 'fulfilled') renderMomentum(quadRes.value);
+      if (watchRes.status === 'fulfilled') renderWatch(watchRes.value);
+      if (saRes.status === 'fulfilled') renderSectors(saRes.value);
+
+      const now = new Date();
+      const ts = now.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+      document.getElementById('syncTime').textContent = `آخر مزامنة: ${ts}`;
+      document.getElementById('clock').textContent = `JED ${now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}`;
+    }
+
+    document.getElementById('voiceBtn').addEventListener('click', (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', voiceEnabled);
+    });
+    document.getElementById('refreshBtn').addEventListener('click', syncAll);
+
+    syncAll();
+    setInterval(syncAll, 60000);
+  </script>
+</body>
+</html>
