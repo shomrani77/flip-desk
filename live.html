@@ -66,6 +66,20 @@
       color: var(--cyan);
       font-weight: 700;
     }
+    .filterbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 35, 63, 0.75);
+      border: 1px solid rgba(29, 75, 122, 0.7);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .grid {
       display: grid;
       grid-template-columns: 1.55fr 0.85fr;
@@ -90,15 +104,16 @@
       border-bottom: 1px solid var(--line);
       font-size: 13.5px;
       font-weight: 700;
+      flex-wrap: wrap;
     }
     .box-sub { color: var(--mut); font-size: 11.5px; font-weight: 400; }
-    .tbl-wrap { overflow: auto; max-height: 300px; }
-    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    .tbl-wrap { overflow: auto; max-height: 290px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
     th, td {
       padding: 8px 10px;
       border-bottom: 1px solid rgba(29, 75, 122, 0.55);
       text-align: right;
-      font-size: 12.5px;
+      font-size: 12.2px;
       white-space: nowrap;
     }
     th { color: var(--mut); background: #091e36; position: sticky; top: 0; z-index: 1; }
@@ -185,6 +200,18 @@
     </div>
   </div>
 
+  <div class="filterbar">
+    <div class="filter-group">
+      <span class="box-sub">فلتر القوائم الجديدة:</span>
+      <button class="btn active" data-qfilter="ALL" type="button">الكل</button>
+      <button class="btn" data-qfilter="SA_BUY" type="button">SA شراء (Vol ≥ 50k)</button>
+      <button class="btn" data-qfilter="US_SELL" type="button">US بيع (Vol ≥ 300k)</button>
+    </div>
+    <div class="filter-group">
+      <button class="btn" id="relaxedBtn" type="button">إظهار مرشحات الفوليوم عند نقص المؤشرات: OFF</button>
+    </div>
+  </div>
+
   <div class="grid">
     <div class="stack">
       <div class="box">
@@ -208,6 +235,56 @@
               </tr>
             </thead>
             <tbody id="momRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>CCI + EMA25 Queue — SA شراء (50k+) / US بيع (300k+)</span>
+          <span class="box-sub" id="cciMeta">0 matched</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>السوق</th>
+                <th>الرمز</th>
+                <th>الاتجاه</th>
+                <th>الفوليوم</th>
+                <th>1D vs EMA25</th>
+                <th>1D RSI</th>
+                <th>15m CCI 15/25/50</th>
+                <th>الحالة</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="cciRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Open Breakout 15m — بداية السوق (RSI / BB / Fib)</span>
+          <span class="box-sub" id="brkMeta">0 matched</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>السوق</th>
+                <th>الرمز</th>
+                <th>الاتجاه</th>
+                <th>الفوليوم</th>
+                <th>15m RSI</th>
+                <th>BB Upper/Lower</th>
+                <th>Fib R1 / S1</th>
+                <th>الحالة</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="brkRows"></tbody>
           </table>
         </div>
       </div>
@@ -267,13 +344,16 @@
   </div>
 
   <div class="ticker-bar">
-    <div id="newsText"><strong>FEED:</strong> قراءة ملفات المستودع المجدولة <bdi>quad-data.json</bdi> + <bdi>quad-sa-watch.json</bdi> + <bdi>sa-data.json</bdi></div>
+    <div id="newsText"><strong>FEED:</strong> <bdi>quad-data.json</bdi> + <bdi>quad-sa-watch.json</bdi> + <bdi>sa-data.json</bdi> + <bdi>scanner-queues.json</bdi></div>
     <div class="box-sub" id="syncTime">آخر مزامنة: —</div>
   </div>
 
   <script>
     let voiceEnabled = true;
     let lastSpokenKey = '';
+    let activeQueueFilter = 'ALL';
+    let showVolumeCandidates = false;
+    let latestState = { quad: null, watch: null, sa: null, queues: null };
 
     const esc = (v) => String(v ?? '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -292,6 +372,12 @@
       return Number.isFinite(n) ? n : null;
     };
 
+    function tvChartUrl(market, sym) {
+      const m = String(market || '').toUpperCase();
+      const tvSym = (m === 'SA' || m === 'TADAWUL') ? `TADAWUL:${sym}` : sym;
+      return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
+    }
+
     function speak(text) {
       if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
       try {
@@ -308,6 +394,160 @@
       return r.json();
     }
 
+    function normalizeMarket(raw) {
+      const m = String(raw || '').toUpperCase().trim();
+      if (m === 'SA' || m === 'TADAWUL' || m === 'KSA' || m.includes('سعود')) return 'SA';
+      return 'US';
+    }
+
+    function collectCandidateRows() {
+      const pools = [];
+      const qRows = Array.isArray(latestState.quad?.rows) ? latestState.quad.rows : (Array.isArray(latestState.quad?.items) ? latestState.quad.items : []);
+      const sRows = Array.isArray(latestState.sa?.rows) ? latestState.sa.rows : [];
+      const wRows = Array.isArray(latestState.watch?.items) ? latestState.watch.items : (Array.isArray(latestState.watch?.rows) ? latestState.watch.rows : []);
+      const xCci = Array.isArray(latestState.queues?.cci_queue) ? latestState.queues.cci_queue : [];
+      const xBrk = Array.isArray(latestState.queues?.open_breakout_queue) ? latestState.queues.open_breakout_queue : [];
+
+      for (const r of qRows) pools.push({ ...r, market: normalizeMarket(pick(r, ['market', 'exchange', 'السوق']) || 'US') });
+      for (const r of wRows) pools.push({ ...r, market: 'SA' });
+      for (const r of sRows) pools.push({ ...r, market: 'SA' });
+      return { pools, xCci, xBrk };
+    }
+
+    function evalCciRow(r) {
+      const market = normalizeMarket(pick(r, ['market', 'exchange', 'السوق']));
+      const sideRaw = String(pick(r, ['side', 'type', 'direction', 'النوع']) || '').toUpperCase();
+      const side = sideRaw.includes('SELL') || sideRaw.includes('SHORT') || sideRaw.includes('بيع')
+        ? 'SELL'
+        : (market === 'SA' ? 'BUY' : 'SELL');
+
+      if (activeQueueFilter === 'SA_BUY' && !(market === 'SA' && side === 'BUY')) return null;
+      if (activeQueueFilter === 'US_SELL' && !(market === 'US' && side === 'SELL')) return null;
+
+      const minVol = market === 'SA' ? 50000 : 300000;
+      const vol = num(pick(r, ['volume', 'daily_volume', 'vol', 'الفوليوم']));
+      const volOk = vol === null ? false : vol >= minVol;
+
+      const price = num(pick(r, ['price', 'close', 'last', 'السعر']));
+      const ema25 = num(pick(r, ['ema25', 'ema_25', 'daily_ema25']));
+      const rsi1d = num(pick(r, ['rsi1d', 'rsi_1d', 'rsi', 'daily_rsi']));
+      const cci15 = num(pick(r, ['cci15', 'cci_15', 'cci_15m']));
+      const cci15Prev = num(pick(r, ['cci15_prev', 'cci_15_prev']));
+      const cci25 = num(pick(r, ['cci25', 'cci_25', 'cci_25m']));
+      const cci50 = num(pick(r, ['cci50', 'cci_50', 'cci_50m']));
+
+      const hasIndicators = [price, ema25, rsi1d, cci15, cci25, cci50].every(v => v !== null);
+      let strictMatch = false;
+
+      if (hasIndicators) {
+        if (market === 'SA' && side === 'BUY') {
+          const crossOrAbove = cci15Prev !== null ? (cci15 >= 50 && (cci15Prev < 50 || cci15 >= 50)) : cci15 >= 50;
+          strictMatch = volOk && price > ema25 && rsi1d > 50 && crossOrAbove && cci25 > 50 && cci50 > 50;
+        } else if (market === 'US' && side === 'SELL') {
+          const crossOrBelow = cci15Prev !== null ? (cci15 <= -50 && (cci15Prev > -50 || cci15 <= -50)) : cci15 <= -50;
+          strictMatch = volOk && price < ema25 && rsi1d < 50 && crossOrBelow && cci25 < -50 && cci50 < -50;
+        }
+      }
+
+      const explicitFlag = pick(r, ['cci_match', 'match_cci']);
+      const passed = explicitFlag !== null ? Boolean(explicitFlag) : strictMatch;
+      if (!passed && !(showVolumeCandidates && volOk)) return null;
+
+      return {
+        market,
+        symbol: pick(r, ['symbol', 'sym', 'ticker', 'الرمز']) || '—',
+        side,
+        vol: vol !== null ? vol.toLocaleString('en-US') : '—',
+        emaStatus: (price !== null && ema25 !== null) ? (price > ema25 ? 'أعلى EMA25' : 'أدنى EMA25') : '—',
+        rsi1d: rsi1d !== null ? rsi1d.toFixed(1) : '—',
+        cciTriple: hasIndicators ? `${cci15} / ${cci25} / ${cci50}` : 'بانتظار CCI',
+        status: passed ? 'MATCH' : 'VOL_ONLY'
+      };
+    }
+
+    function evalBreakoutRow(r) {
+      const market = normalizeMarket(pick(r, ['market', 'exchange', 'السوق']));
+      const sideRaw = String(pick(r, ['side', 'type', 'direction', 'النوع']) || '').toUpperCase();
+      const side = sideRaw.includes('SELL') || sideRaw.includes('SHORT') || sideRaw.includes('بيع')
+        ? 'SELL'
+        : (market === 'SA' ? 'BUY' : 'SELL');
+
+      if (activeQueueFilter === 'SA_BUY' && !(market === 'SA' && side === 'BUY')) return null;
+      if (activeQueueFilter === 'US_SELL' && !(market === 'US' && side === 'SELL')) return null;
+
+      const minVol = market === 'SA' ? 50000 : 300000;
+      const vol = num(pick(r, ['volume', 'daily_volume', 'vol', 'الفوليوم']));
+      const volOk = vol === null ? false : vol >= minVol;
+
+      const price = num(pick(r, ['price', 'close', 'last', 'السعر']));
+      const rsi15 = num(pick(r, ['rsi15', 'rsi_15', 'rsi_15m', 'rsi']));
+      const bbUpper = num(pick(r, ['bb_upper', 'bbu', 'upper_band']));
+      const bbLower = num(pick(r, ['bb_lower', 'bbl', 'lower_band']));
+      const fibR1 = num(pick(r, ['fib_r1', 'r1']));
+      const fibS1 = num(pick(r, ['fib_s1', 's1', 'fib_r1', 'r1']));
+
+      const hasBuy = [price, rsi15, bbUpper, fibR1].every(v => v !== null);
+      const hasSell = [price, rsi15, bbLower, fibS1].every(v => v !== null);
+
+      let strictMatch = false;
+      if (market === 'SA' && side === 'BUY' && hasBuy) {
+        strictMatch = volOk && rsi15 >= 70 && price >= bbUpper && price >= fibR1;
+      } else if (market === 'US' && side === 'SELL' && hasSell) {
+        strictMatch = volOk && rsi15 <= 30 && price <= bbLower && price <= fibS1;
+      }
+
+      const explicitFlag = pick(r, ['breakout_match', 'match_breakout']);
+      const passed = explicitFlag !== null ? Boolean(explicitFlag) : strictMatch;
+      if (!passed && !(showVolumeCandidates && volOk)) return null;
+
+      return {
+        market,
+        symbol: pick(r, ['symbol', 'sym', 'ticker', 'الرمز']) || '—',
+        side,
+        vol: vol !== null ? vol.toLocaleString('en-US') : '—',
+        rsi15: rsi15 !== null ? rsi15.toFixed(1) : '—',
+        bb: `${bbUpper ?? '—'} / ${bbLower ?? '—'}`,
+        fib: `${fibR1 ?? '—'} / ${fibS1 ?? '—'}`,
+        status: passed ? 'BREAKOUT' : 'VOL_ONLY'
+      };
+    }
+
+    function renderNewQueues() {
+      const { pools, xCci, xBrk } = collectCandidateRows();
+
+      const cciSource = xCci.length ? xCci : pools;
+      const cciList = cciSource.map(evalCciRow).filter(Boolean).slice(0, 25);
+      document.getElementById('cciMeta').textContent = `${cciList.length} matched`;
+      const cciTbody = document.getElementById('cciRows');
+      cciTbody.innerHTML = cciList.length ? cciList.map(row => `<tr>
+        <td><bdi>${esc(row.market)}</bdi></td>
+        <td><strong><bdi>${esc(row.symbol)}</bdi></strong></td>
+        <td><span class="pill ${row.side === 'BUY' ? 'buy' : 'sell'}"><bdi>${esc(row.side)}</bdi></span></td>
+        <td><bdi>${esc(row.vol)}</bdi></td>
+        <td><bdi>${esc(row.emaStatus)}</bdi></td>
+        <td><bdi>${esc(row.rsi1d)}</bdi></td>
+        <td class="warn"><bdi>${esc(row.cciTriple)}</bdi></td>
+        <td><bdi>${esc(row.status)}</bdi></td>
+        <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl(row.market, row.symbol)}">فتح</a></td>
+      </tr>`).join('') : '<tr><td colspan="9" class="box-sub">لا توجد أسهم محققة لقائمة CCI + EMA25 في اللقطة الحالية.</td></tr>';
+
+      const brkSource = xBrk.length ? xBrk : pools;
+      const brkList = brkSource.map(evalBreakoutRow).filter(Boolean).slice(0, 25);
+      document.getElementById('brkMeta').textContent = `${brkList.length} matched`;
+      const brkTbody = document.getElementById('brkRows');
+      brkTbody.innerHTML = brkList.length ? brkList.map(row => `<tr>
+        <td><bdi>${esc(row.market)}</bdi></td>
+        <td><strong><bdi>${esc(row.symbol)}</bdi></strong></td>
+        <td><span class="pill ${row.side === 'BUY' ? 'buy' : 'sell'}"><bdi>${esc(row.side)}</bdi></span></td>
+        <td><bdi>${esc(row.vol)}</bdi></td>
+        <td><bdi>${esc(row.rsi15)}</bdi></td>
+        <td><bdi>${esc(row.bb)}</bdi></td>
+        <td><bdi>${esc(row.fib)}</bdi></td>
+        <td class="pos"><bdi>${esc(row.status)}</bdi></td>
+        <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl(row.market, row.symbol)}">فتح</a></td>
+      </tr>`).join('') : '<tr><td colspan="9" class="box-sub">لا توجد اختراقات افتتاحية (15m RSI/BB/Fib) في اللقطة الحالية.</td></tr>';
+    }
+
     function renderMomentum(quadData) {
       const rows = Array.isArray(quadData?.rows) ? quadData.rows : (Array.isArray(quadData?.items) ? quadData.items : []);
       const strictRows = rows.filter(r => {
@@ -315,11 +555,19 @@
         return s === null ? true : Boolean(s);
       });
 
-      document.getElementById('momMeta').textContent = `${strictRows.length} qualifying / ${rows.length} total`;
-      const tbody = document.getElementById('momRows');
+      const rejected = quadData?.rejected_count ?? null;
+      const updated = quadData?.updated_at ? String(quadData.updated_at).replace('T', ' ').replace('Z', ' UTC') : null;
+      const extraParts = [];
+      if (rejected !== null) extraParts.push(`${rejected} rejected`);
+      if (updated) extraParts.push(updated);
 
+      document.getElementById('momMeta').textContent =
+        `${strictRows.length} qualifying / ${rows.length} total` + (extraParts.length ? ` · ${extraParts.join(' · ')}` : '');
+
+      const tbody = document.getElementById('momRows');
       if (!strictRows.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="box-sub">لا توجد إشارات صارمة محققة في اللقطة الحالية.</td></tr>';
+        const ruleTxt = quadData?.quad_rule ? ` (${esc(quadData.quad_rule)})` : '';
+        tbody.innerHTML = `<tr><td colspan="9" class="box-sub">لا توجد إشارات صارمة محققة في اللقطة الحالية${ruleTxt}.</td></tr>`;
         return;
       }
 
@@ -333,7 +581,6 @@
         const quad = pick(r, ['quad_rotation', 'quad']) || '—';
         const vvm = pick(r, ['vvm_state', 'vvm']) || '—';
         const conf = pick(r, ['confirmation', 'confirm', 'التأكيد']) || '—';
-        const tvSym = String(market).toUpperCase() === 'SA' || String(market).toUpperCase() === 'TADAWUL' ? `TADAWUL:${sym}` : sym;
 
         return `<tr>
           <td><bdi>${esc(market)}</bdi></td>
@@ -344,7 +591,7 @@
           <td class="pos"><bdi>${esc(quad)}</bdi></td>
           <td><bdi>${esc(vvm)}</bdi></td>
           <td><bdi>${esc(conf)}</bdi></td>
-          <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}">فتح</a></td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl(market, sym)}">فتح</a></td>
         </tr>`;
       }).join('');
     }
@@ -400,7 +647,7 @@
         <td class="neg"><bdi>${esc(it.stop)}</bdi></td>
         <td class="pos"><bdi>${esc(it.tp1)}</bdi> / <bdi>${esc(it.tp2)}</bdi></td>
         <td><bdi>${esc(it.rr)}</bdi></td>
-        <td><a class="lnk" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=TADAWUL:${encodeURIComponent(it.symbol)}">فتح</a></td>
+        <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl('SA', it.symbol)}">فتح</a></td>
       </tr>`).join('');
 
       mini.innerHTML = items.slice(0, 4).map(it => `
@@ -469,21 +716,40 @@
     }
 
     async function syncAll() {
-      const [quadRes, watchRes, saRes] = await Promise.allSettled([
+      const [quadRes, watchRes, saRes, qRes] = await Promise.allSettled([
         fetchJson('./quad-data.json'),
         fetchJson('./quad-sa-watch.json'),
-        fetchJson('./sa-data.json')
+        fetchJson('./sa-data.json'),
+        fetchJson('./scanner-queues.json')
       ]);
 
-      if (quadRes.status === 'fulfilled') renderMomentum(quadRes.value);
-      if (watchRes.status === 'fulfilled') renderWatch(watchRes.value);
-      if (saRes.status === 'fulfilled') renderSectors(saRes.value);
+      if (quadRes.status === 'fulfilled') { latestState.quad = quadRes.value; renderMomentum(quadRes.value); }
+      if (watchRes.status === 'fulfilled') { latestState.watch = watchRes.value; renderWatch(watchRes.value); }
+      if (saRes.status === 'fulfilled') { latestState.sa = saRes.value; renderSectors(saRes.value); }
+      if (qRes.status === 'fulfilled') { latestState.queues = qRes.value; }
+
+      renderNewQueues();
 
       const now = new Date();
       const ts = now.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
       document.getElementById('syncTime').textContent = `آخر مزامنة: ${ts}`;
       document.getElementById('clock').textContent = `JED ${now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}`;
     }
+
+    document.querySelectorAll('[data-qfilter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeQueueFilter = btn.dataset.qfilter;
+        document.querySelectorAll('[data-qfilter]').forEach(b => b.classList.toggle('active', b === btn));
+        renderNewQueues();
+      });
+    });
+
+    document.getElementById('relaxedBtn').addEventListener('click', (e) => {
+      showVolumeCandidates = !showVolumeCandidates;
+      e.target.textContent = `إظهار مرشحات الفوليوم عند نقص المؤشرات: ${showVolumeCandidates ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', showVolumeCandidates);
+      renderNewQueues();
+    });
 
     document.getElementById('voiceBtn').addEventListener('click', (e) => {
       voiceEnabled = !voiceEnabled;
