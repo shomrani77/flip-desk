@@ -342,6 +342,22 @@
       return !(m === 'SA' || m === 'TADAWUL' || m === 'KSA' || m.includes('سعود'));
     }
 
+    function getPmRows() {
+      const raw =
+        Array.isArray(state.pm?.runners) ? state.pm.runners :
+        Array.isArray(state.pm?.items) ? state.pm.items :
+        Array.isArray(state.queues?.us_premarket) ? state.queues.us_premarket : [];
+
+      return raw.map(r => ({
+        sym: pick(r, ['symbol', 'sym', 'ticker']) || '—',
+        price: num(pick(r, ['price', 'premarket_price', 'last', 'close'])),
+        gap: num(pick(r, ['gap_pct', 'gap', 'change_pct'])),
+        vol: num(pick(r, ['premarket_volume', 'pm_volume', 'volume', 'vol'])),
+        rvol: num(pick(r, ['rvol', 'rel_volume'])),
+        status: pick(r, ['status', 'state']) || 'PM_RUNNER'
+      }));
+    }
+
     function speakTop(rows) {
       if (!voiceEnabled || !('speechSynthesis' in window) || !rows.length) return;
       const stamp = `${state.pm?.updated_at || ''}:${rows[0].sym}:${rows[0].gap ?? ''}`;
@@ -355,20 +371,7 @@
     }
 
     function renderPreMarket() {
-      const raw =
-        Array.isArray(state.pm?.runners) ? state.pm.runners :
-        Array.isArray(state.pm?.items) ? state.pm.items :
-        Array.isArray(state.queues?.us_premarket) ? state.queues.us_premarket : [];
-
-      let rows = raw.map(r => ({
-        sym: pick(r, ['symbol', 'sym', 'ticker']) || '—',
-        price: num(pick(r, ['price', 'premarket_price', 'last', 'close'])),
-        gap: num(pick(r, ['gap_pct', 'gap', 'change_pct'])),
-        vol: num(pick(r, ['premarket_volume', 'pm_volume', 'volume', 'vol'])),
-        rvol: num(pick(r, ['rvol', 'rel_volume'])),
-        status: pick(r, ['status', 'state']) || 'PM_RUNNER'
-      }));
-
+      let rows = getPmRows();
       if (activeFilter === 'GAP_UP') rows = rows.filter(x => (x.gap ?? -999) > 0);
       if (activeFilter === 'SELL') rows = rows.filter(x => (x.gap ?? 0) < 0 && (x.vol ?? 0) >= 300000);
       rows.sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999));
@@ -421,69 +424,122 @@
     }
 
     function renderUsQueues() {
+      const pmFallback = getPmRows()
+        .filter(r => r.sym !== '—')
+        .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999))
+        .slice(0, 6);
+
       const qRows = (Array.isArray(state.quad?.rows) ? state.quad.rows : []).filter(isUsRow);
       const strict = qRows.filter(r => pick(r, ['strict', 'is_strict', 'pass_strict']) !== false);
-      document.getElementById('momMeta').textContent = `${strict.length} qualifying / ${qRows.length} US`;
-      document.getElementById('momRows').innerHTML = strict.length ? strict.map(r => {
-        const sym = pick(r, ['symbol', 'sym', 'الرمز']) || '—';
-        const side = String(pick(r, ['side', 'type', 'النوع']) || 'SIGNAL').toUpperCase();
-        return `<tr>
-          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
-          <td><span class="pill ${side.includes('BUY') ? 'buy' : 'sell'}"><bdi>${esc(side)}</bdi></span></td>
-          <td><bdi>${fmt(pick(r, ['price', 'close']), 2)}</bdi></td>
-          <td><bdi>${esc(pick(r, ['tf', 'timeframe']) || '1D')}</bdi></td>
-          <td class="pos"><bdi>${esc(pick(r, ['quad_rotation', 'quad']) || '—')}</bdi></td>
-          <td><bdi>${esc(pick(r, ['vvm_state', 'vvm']) || '—')}</bdi></td>
-          <td><bdi>${esc(pick(r, ['confirmation', 'confirm']) || '—')}</bdi></td>
-          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
+      if (strict.length) {
+        document.getElementById('momMeta').textContent = `${strict.length} qualifying / ${qRows.length} US`;
+        document.getElementById('momRows').innerHTML = strict.map(r => {
+          const sym = pick(r, ['symbol', 'sym', 'الرمز']) || '—';
+          const side = String(pick(r, ['side', 'type', 'النوع']) || 'SIGNAL').toUpperCase();
+          return `<tr>
+            <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+            <td><span class="pill ${side.includes('BUY') ? 'buy' : 'sell'}"><bdi>${esc(side)}</bdi></span></td>
+            <td><bdi>${fmt(pick(r, ['price', 'close']), 2)}</bdi></td>
+            <td><bdi>${esc(pick(r, ['tf', 'timeframe']) || '1D')}</bdi></td>
+            <td class="pos"><bdi>${esc(pick(r, ['quad_rotation', 'quad']) || '—')}</bdi></td>
+            <td><bdi>${esc(pick(r, ['vvm_state', 'vvm']) || '—')}</bdi></td>
+            <td><bdi>${esc(pick(r, ['confirmation', 'confirm']) || '—')}</bdi></td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+          </tr>`;
+        }).join('');
+      } else {
+        document.getElementById('momMeta').textContent = `0 US strict · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('momRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
+          <tr>
+            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
+            <td><span class="pill">WATCH</span></td>
+            <td><bdi>${fmt(r.price, 2)}</bdi></td>
+            <td><bdi>PM</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
+          </tr>
+        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
+      }
 
       const cciSrc = (Array.isArray(state.queues?.cci_queue) ? state.queues.cci_queue : qRows).filter(isUsRow);
       const cciRows = cciSrc.filter(r => {
         const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
         return Boolean(pick(r, ['cci_match', 'match_cci'])) || (showVolumeCandidates && (vol === null || vol >= 300000));
       });
-      document.getElementById('cciMeta').textContent = `${cciRows.length} matched`;
-      document.getElementById('cciRows').innerHTML = cciRows.length ? cciRows.slice(0, 20).map(r => {
-        const sym = pick(r, ['symbol', 'sym']) || '—';
-        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
-        const price = num(pick(r, ['price', 'close']));
-        const ema25 = num(pick(r, ['ema25', 'ema_25']));
-        const rsi = num(pick(r, ['rsi1d', 'rsi_1d', 'rsi']));
-        return `<tr>
-          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
-          <td><span class="pill sell">SELL</span></td>
-          <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
-          <td><bdi>${(price !== null && ema25 !== null) ? (price < ema25 ? 'أدنى EMA25' : 'أعلى EMA25') : '—'}</bdi></td>
-          <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
-          <td class="warn"><bdi>${fmt(pick(r, ['cci15', 'cci_15']), 2)} / ${fmt(pick(r, ['cci25', 'cci_25']), 2)} / ${fmt(pick(r, ['cci50', 'cci_50']), 2)}</bdi></td>
-          <td>${badge(pick(r, ['cci_match']) ? 'MATCH' : 'VOL_ONLY', pick(r, ['cci_match']) ? 'match' : 'vol')}</td>
-          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
+      if (cciRows.length) {
+        document.getElementById('cciMeta').textContent = `${cciRows.length} matched`;
+        document.getElementById('cciRows').innerHTML = cciRows.slice(0, 20).map(r => {
+          const sym = pick(r, ['symbol', 'sym']) || '—';
+          const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+          const price = num(pick(r, ['price', 'close']));
+          const ema25 = num(pick(r, ['ema25', 'ema_25']));
+          const rsi = num(pick(r, ['rsi1d', 'rsi_1d', 'rsi']));
+          return `<tr>
+            <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+            <td><span class="pill sell">SELL</span></td>
+            <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
+            <td><bdi>${(price !== null && ema25 !== null) ? (price < ema25 ? 'أدنى EMA25' : 'أعلى EMA25') : '—'}</bdi></td>
+            <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
+            <td class="warn"><bdi>${fmt(pick(r, ['cci15', 'cci_15']), 2)} / ${fmt(pick(r, ['cci25', 'cci_25']), 2)} / ${fmt(pick(r, ['cci50', 'cci_50']), 2)}</bdi></td>
+            <td>${badge(pick(r, ['cci_match']) ? 'MATCH' : 'VOL_ONLY', pick(r, ['cci_match']) ? 'match' : 'vol')}</td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+          </tr>`;
+        }).join('');
+      } else {
+        document.getElementById('cciMeta').textContent = `0 US matched · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('cciRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
+          <tr>
+            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
+            <td><span class="pill">PM</span></td>
+            <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
+          </tr>
+        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
+      }
 
       const brkSrc = (Array.isArray(state.queues?.open_breakout_queue) ? state.queues.open_breakout_queue : qRows).filter(isUsRow);
       const brkRows = brkSrc.filter(r => {
         const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
         return Boolean(pick(r, ['breakout_match', 'match_breakout'])) || (showVolumeCandidates && (vol === null || vol >= 300000));
       });
-      document.getElementById('brkMeta').textContent = `${brkRows.length} matched`;
-      document.getElementById('brkRows').innerHTML = brkRows.length ? brkRows.slice(0, 20).map(r => {
-        const sym = pick(r, ['symbol', 'sym']) || '—';
-        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
-        const rsi = num(pick(r, ['rsi15', 'rsi_15', 'rsi']));
-        return `<tr>
-          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
-          <td><span class="pill sell">SELL</span></td>
-          <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
-          <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
-          <td><bdi>${fmt(pick(r, ['bb_upper']), 2)} / ${fmt(pick(r, ['bb_lower']), 2)}</bdi></td>
-          <td><bdi>${fmt(pick(r, ['fib_r1']), 2)} / ${fmt(pick(r, ['fib_s1']), 2)}</bdi></td>
-          <td>${badge(pick(r, ['breakout_match']) ? 'BREAKOUT' : 'VOL_ONLY', pick(r, ['breakout_match']) ? 'match' : 'vol')}</td>
-          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
+      if (brkRows.length) {
+        document.getElementById('brkMeta').textContent = `${brkRows.length} matched`;
+        document.getElementById('brkRows').innerHTML = brkRows.slice(0, 20).map(r => {
+          const sym = pick(r, ['symbol', 'sym']) || '—';
+          const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+          const rsi = num(pick(r, ['rsi15', 'rsi_15', 'rsi']));
+          return `<tr>
+            <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+            <td><span class="pill sell">SELL</span></td>
+            <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
+            <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
+            <td><bdi>${fmt(pick(r, ['bb_upper']), 2)} / ${fmt(pick(r, ['bb_lower']), 2)}</bdi></td>
+            <td><bdi>${fmt(pick(r, ['fib_r1']), 2)} / ${fmt(pick(r, ['fib_s1']), 2)}</bdi></td>
+            <td>${badge(pick(r, ['breakout_match']) ? 'BREAKOUT' : 'VOL_ONLY', pick(r, ['breakout_match']) ? 'match' : 'vol')}</td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+          </tr>`;
+        }).join('');
+      } else {
+        document.getElementById('brkMeta').textContent = `0 US matched · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('brkRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
+          <tr>
+            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
+            <td><span class="pill">PM</span></td>
+            <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
+            <td><bdi>—</bdi></td>
+            <td><bdi>— / —</bdi></td>
+            <td><bdi>— / —</bdi></td>
+            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
+          </tr>
+        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
+      }
     }
 
     async function syncAll() {
