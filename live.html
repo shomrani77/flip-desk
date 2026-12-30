@@ -358,11 +358,12 @@
 
       const items = rawItems.map(it => {
         const plan = it?.plan || it?.atr || it?.trade_plan || {};
+        const stateVal = pick(it, ['state', 'status', 'الحالة']) || 'COIL_WATCH';
         return {
           symbol: pick(it, ['symbol', 'sym', 'ticker', 'الرمز']) || '—',
           name: pick(it, ['name', 'company', 'الاسم']) || '—',
-          state: pick(it, ['state', 'status', 'الحالة']) || 'COIL_WATCH',
-          level: pick(it, ['level', 'coil_level', 'tier', 'المستوى']) || '—',
+          state: stateVal,
+          level: pick(it, ['level', 'coil_level', 'tier', 'setup', 'المستوى']) || stateVal || 'WATCH',
           price: pick(it, ['price', 'close', 'last', 'السعر']) ?? '—',
           entry: pick(it, ['entry', 'trigger', 'trigger_price', 'دخول']) ?? pick(plan, ['entry', 'trigger']) ?? '—',
           stop: pick(it, ['stop', 'sl', 'stop_loss', 'وقف']) ?? pick(plan, ['stop', 'sl']) ?? '—',
