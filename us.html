@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FLIP DESK | US PRE-MARKET</title>
+  <style>
+    :root {
+      --bg: #07192d;
+      --panel: #0b233f;
+      --panel-2: #0e2d50;
+      --line: #1d4b7a;
+      --txt: #e9f4ff;
+      --mut: #8db3d6;
+      --cyan: #22d3ee;
+      --blue: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #0d2b4d 0%, var(--bg) 65%);
+      color: var(--txt);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      padding: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.4px; }
+    .tag {
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, select, input {
+      background: #07192d;
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .filterbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 35, 63, 0.75);
+      border: 1px solid rgba(29, 75, 122, 0.7);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .box-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+    .box-sub { color: var(--mut); font-size: 11.5px; font-weight: 400; }
+    .tbl-wrap { overflow: auto; max-height: 290px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(29, 75, 122, 0.55);
+      text-align: right;
+      font-size: 12.2px;
+      white-space: nowrap;
+    }
+    th { color: var(--mut); background: #091e36; position: sticky; top: 0; z-index: 1; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    .pos { color: var(--pos); font-weight: 700; }
+    .neg { color: var(--neg); font-weight: 700; }
+    .warn { color: var(--warn); font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+    }
+    .pill.buy {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+    .pill.sell {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+    .st-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.8px;
+      font-weight: 700;
+      border: 1px solid rgba(141, 179, 214, 0.35);
+      background: rgba(141, 179, 214, 0.12);
+      color: var(--mut);
+    }
+    .st-tag.match { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.16); color: var(--pos); }
+    .st-tag.near  { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
+    .st-tag.vol   { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12); color: var(--warn); }
+    .st-tag.nodata{ border-color: rgba(251, 113, 133, 0.35); background: rgba(251, 113, 133, 0.12); color: var(--neg); }
+    .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
+    .alert-item {
+      background: #07192d;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-right: 3px solid var(--cyan);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mini-cards { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mini {
+      background: #07192d;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .mini .sym { font-weight: 800; color: var(--cyan); font-size: 13.5px; }
+    .ticker-bar {
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; text-align: left; }
+    bdi { unicode-bidi: isolate; }
+    a.lnk { color: var(--blue); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>FLIP DESK</h1>
+      <span class="tag">US PRE-MARKET</span>
+      <span class="box-sub" id="clock">جارٍ المزامنة...</span>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="voiceBtn" type="button">Voice: ON</button>
+      <button class="btn" id="refreshBtn" type="button">تحديث الآن</button>
+      <a class="btn" href="./live.html?v=14">السوق السعودي (Live)</a>
+      <a class="btn" href="./quad.html">رادار Quad</a>
+    </div>
+  </div>
+
+  <div class="filterbar">
+    <div class="filter-group">
+      <span class="box-sub">فلتر US:</span>
+      <button class="btn active" data-ufilter="ALL" type="button">الكل</button>
+      <button class="btn" data-ufilter="GAP_UP" type="button">صاعد بريماركت (Gap &gt; 0%)</button>
+      <button class="btn" data-ufilter="SELL" type="button">بيع / Short (Vol ≥ 300k)</button>
+    </div>
+    <div class="filter-group">
+      <button class="btn" id="relaxedBtn" type="button">إظهار مرشحات الفوليوم عند نقص المؤشرات: ON</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stack">
+      <div class="box">
+        <div class="box-hd">
+          <span>US Pre-Market Runners — الأسهم الصاعدة قبل الافتتاح</span>
+          <span class="box-sub" id="pmMeta">0 runners</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>السعر</th>
+                <th>الفجوة %</th>
+                <th>حجم البريماركت</th>
+                <th>RVOL</th>
+                <th>الحالة</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="pmRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>New Momentum — إشارات US الصارمة</span>
+          <span class="box-sub" id="momMeta">0 qualifying</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>النوع</th>
+                <th>السعر</th>
+                <th>الفريم</th>
+                <th>Quad</th>
+                <th>VVM</th>
+                <th>التأكيد</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="momRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>CCI + EMA25 Queue — US بيع (300k+)</span>
+          <span class="box-sub" id="cciMeta">0 matched</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>الاتجاه</th>
+                <th>الفوليوم</th>
+                <th>1D vs EMA25</th>
+                <th>1D RSI</th>
+                <th>15m CCI 15/25/50</th>
+                <th>الحالة</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="cciRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Open Breakout 15m — بداية السوق الأمريكي</span>
+          <span class="box-sub" id="brkMeta">0 matched</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>الاتجاه</th>
+                <th>الفوليوم</th>
+                <th>15m RSI</th>
+                <th>BB Upper/Lower</th>
+                <th>Fib R1 / S1</th>
+                <th>الحالة</th>
+                <th>الشارت</th>
+              </tr>
+            </thead>
+            <tbody id="brkRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="box">
+        <div class="box-hd">
+          <span>Voice Alerts — تنبيهات US</span>
+          <span class="box-sub" id="alertCount">0</span>
+        </div>
+        <div class="alerts" id="alertList"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <span>Momentum Highlights — أبرز الرانيرز</span>
+          <span class="box-sub">Pre-Market</span>
+        </div>
+        <div class="mini-cards" id="miniCards"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker-bar">
+    <div id="newsText"><strong>US FEED:</strong> <bdi>us-premarket.json</bdi> + <bdi>quad-data.json</bdi> + <bdi>scanner-queues.json</bdi></div>
+    <div class="box-sub" id="syncTime">آخر مزامنة: —</div>
+  </div>
+
+  <script>
+    let voiceEnabled = true;
+    let activeFilter = 'ALL';
+    let showVolumeCandidates = true;
+    let state = { pm: null, quad: null, queues: null };
+
+    const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const pick = (o, ks) => {
+      if (!o || typeof o !== 'object') return null;
+      for (const k of ks) if (o[k] !== undefined && o[k] !== null && String(o[k]).trim() !== '') return o[k];
+      return null;
+    };
+    const num = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const raw = String(v).trim().replace(/[,%\s]/g, '');
+      const m = raw.match(/^(-?\d+(?:\.\d+)?)([KMB])?$/i);
+      if (!m) { const n = Number(raw); return Number.isFinite(n) ? n : null; }
+      const mult = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1;
+      return Number(m[1]) * mult;
+    };
+    const fmt = (v, d = 2, fb = '—') => { const n = num(v); return n !== null ? n.toFixed(d) : fb; };
+    const tvUrl = (sym) => `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
+    const badge = (label, kind = 'vol') => `<span class="st-tag ${kind}"><bdi>${esc(label)}</bdi></span>`;
+
+    async function fetchJson(path) {
+      const r = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(path);
+      return r.json();
+    }
+
+    function isUsRow(r) {
+      const m = String(pick(r, ['market', 'exchange', 'السوق']) || 'US').toUpperCase();
+      return !(m === 'SA' || m === 'TADAWUL' || m === 'KSA' || m.includes('سعود'));
+    }
+
+    function renderPreMarket() {
+      const raw =
+        Array.isArray(state.pm?.runners) ? state.pm.runners :
+        Array.isArray(state.pm?.items) ? state.pm.items :
+        Array.isArray(state.queues?.us_premarket) ? state.queues.us_premarket : [];
+
+      let rows = raw.map(r => ({
+        sym: pick(r, ['symbol', 'sym', 'ticker']) || '—',
+        price: num(pick(r, ['price', 'premarket_price', 'last', 'close'])),
+        gap: num(pick(r, ['gap_pct', 'gap', 'change_pct'])),
+        vol: num(pick(r, ['premarket_volume', 'pm_volume', 'volume', 'vol'])),
+        rvol: num(pick(r, ['rvol', 'rel_volume'])),
+        status: pick(r, ['status', 'state']) || 'PM_RUNNER'
+      }));
+
+      if (activeFilter === 'GAP_UP') rows = rows.filter(x => (x.gap ?? -999) > 0);
+      rows.sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999));
+
+      const updated = state.pm?.updated_at ? ` · ${String(state.pm.updated_at).replace('T',' ').replace('Z',' UTC')}` : '';
+      document.getElementById('pmMeta').textContent = `${rows.length} runners${updated}`;
+
+      const tbody = document.getElementById('pmRows');
+      const mini = document.getElementById('miniCards');
+      const alerts = document.getElementById('alertList');
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="box-sub">لا توجد بيانات us-premarket.json بعد — أضف السكربت الخلفي للبريماركت أو راجع القوائم أدناه.</td></tr>';
+        mini.innerHTML = '<div class="mini box-sub">بانتظار us-premarket.json</div>';
+        alerts.innerHTML = '<div class="box-sub">لا توجد تنبيهات بريماركت حالياً.</div>';
+        document.getElementById('alertCount').textContent = '0';
+        return;
+      }
+
+      tbody.innerHTML = rows.slice(0, 30).map(r => {
+        const gCls = (r.gap ?? 0) >= 0 ? 'pos' : 'neg';
+        return `<tr>
+          <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
+          <td><bdi>${fmt(r.price, 2)}</bdi></td>
+          <td class="${gCls}"><bdi>${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(2) + '%' : '—'}</bdi></td>
+          <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
+          <td><bdi>${r.rvol !== null ? r.rvol.toFixed(2) + 'x' : '—'}</bdi></td>
+          <td>${badge(r.status, (r.gap ?? 0) >= 5 ? 'match' : 'near')}</td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
+        </tr>`;
+      }).join('');
+
+      mini.innerHTML = rows.slice(0, 4).map(r => `
+        <div class="mini">
+          <div class="sym"><bdi>${esc(r.sym)}</bdi> · <span class="${(r.gap ?? 0) >= 0 ? 'pos' : 'neg'}">${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(1) + '%' : '—'}</span></div>
+          <div>السعر: <bdi>${fmt(r.price, 2)}</bdi></div>
+          <div class="box-sub">Vol: <bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></div>
+        </div>
+      `).join('');
+
+      alerts.innerHTML = rows.slice(0, 8).map(r => `
+        <div class="alert-item">
+          <div><strong><bdi>${esc(r.sym)}</bdi></strong> Gap <bdi>${r.gap !== null ? r.gap.toFixed(2) + '%' : '—'}</bdi></div>
+          <div class="box-sub">RVOL <bdi>${r.rvol !== null ? r.rvol.toFixed(1) + 'x' : '—'}</bdi></div>
+        </div>
+      `).join('');
+      document.getElementById('alertCount').textContent = String(rows.length);
+    }
+
+    function renderUsQueues() {
+      const qRows = (Array.isArray(state.quad?.rows) ? state.quad.rows : []).filter(isUsRow);
+      const strict = qRows.filter(r => pick(r, ['strict', 'is_strict', 'pass_strict']) !== false);
+      document.getElementById('momMeta').textContent = `${strict.length} qualifying / ${qRows.length} US`;
+      document.getElementById('momRows').innerHTML = strict.length ? strict.map(r => {
+        const sym = pick(r, ['symbol', 'sym', 'الرمز']) || '—';
+        const side = String(pick(r, ['side', 'type', 'النوع']) || 'SIGNAL').toUpperCase();
+        return `<tr>
+          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+          <td><span class="pill ${side.includes('BUY') ? 'buy' : 'sell'}"><bdi>${esc(side)}</bdi></span></td>
+          <td><bdi>${fmt(pick(r, ['price', 'close']), 2)}</bdi></td>
+          <td><bdi>${esc(pick(r, ['tf', 'timeframe']) || '1D')}</bdi></td>
+          <td class="pos"><bdi>${esc(pick(r, ['quad_rotation', 'quad']) || '—')}</bdi></td>
+          <td><bdi>${esc(pick(r, ['vvm_state', 'vvm']) || '—')}</bdi></td>
+          <td><bdi>${esc(pick(r, ['confirmation', 'confirm']) || '—')}</bdi></td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
+
+      const cciSrc = (Array.isArray(state.queues?.cci_queue) ? state.queues.cci_queue : qRows).filter(isUsRow);
+      const cciRows = cciSrc.filter(r => {
+        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+        return Boolean(pick(r, ['cci_match', 'match_cci'])) || (showVolumeCandidates && (vol === null || vol >= 300000));
+      });
+      document.getElementById('cciMeta').textContent = `${cciRows.length} matched`;
+      document.getElementById('cciRows').innerHTML = cciRows.length ? cciRows.slice(0, 20).map(r => {
+        const sym = pick(r, ['symbol', 'sym']) || '—';
+        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+        const price = num(pick(r, ['price', 'close']));
+        const ema25 = num(pick(r, ['ema25', 'ema_25']));
+        const rsi = num(pick(r, ['rsi1d', 'rsi_1d', 'rsi']));
+        const c15 = fmt(pick(r, ['cci15', 'cci_15']), 2);
+        const c25 = fmt(pick(r, ['cci25', 'cci_25']), 2);
+        const c50 = fmt(pick(r, ['cci50', 'cci_50']), 2);
+        return `<tr>
+          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+          <td><span class="pill sell">SELL</span></td>
+          <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
+          <td><bdi>${(price !== null && ema25 !== null) ? (price < ema25 ? 'أدنى EMA25' : 'أعلى EMA25') : '—'}</bdi></td>
+          <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
+          <td class="warn"><bdi>${c15} / ${c25} / ${c50}</bdi></td>
+          <td>${badge(pick(r, ['cci_match']) ? 'MATCH' : 'VOL_ONLY', pick(r, ['cci_match']) ? 'match' : 'vol')}</td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
+
+      const brkSrc = (Array.isArray(state.queues?.open_breakout_queue) ? state.queues.open_breakout_queue : qRows).filter(isUsRow);
+      const brkRows = brkSrc.filter(r => {
+        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+        return Boolean(pick(r, ['breakout_match', 'match_breakout'])) || (showVolumeCandidates && (vol === null || vol >= 300000));
+      });
+      document.getElementById('brkMeta').textContent = `${brkRows.length} matched`;
+      document.getElementById('brkRows').innerHTML = brkRows.length ? brkRows.slice(0, 20).map(r => {
+        const sym = pick(r, ['symbol', 'sym']) || '—';
+        const vol = num(pick(r, ['volume', 'daily_volume', 'vol']));
+        const rsi = num(pick(r, ['rsi15', 'rsi_15', 'rsi']));
+        return `<tr>
+          <td><strong><bdi>${esc(sym)}</bdi></strong></td>
+          <td><span class="pill sell">SELL</span></td>
+          <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
+          <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
+          <td><bdi>${fmt(pick(r, ['bb_upper']), 2)} / ${fmt(pick(r, ['bb_lower']), 2)}</bdi></td>
+          <td><bdi>${fmt(pick(r, ['fib_r1']), 2)} / ${fmt(pick(r, ['fib_s1']), 2)}</bdi></td>
+          <td>${badge(pick(r, ['breakout_match']) ? 'BREAKOUT' : 'VOL_ONLY', pick(r, ['breakout_match']) ? 'match' : 'vol')}</td>
+          <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
+    }
+
+    async function syncAll() {
+      const [pmRes, quadRes, qRes] = await Promise.allSettled([
+        fetchJson('./us-premarket.json'),
+        fetchJson('./quad-data.json'),
+        fetchJson('./scanner-queues.json')
+      ]);
+      if (pmRes.status === 'fulfilled') state.pm = pmRes.value;
+      if (quadRes.status === 'fulfilled') state.quad = quadRes.value;
+      if (qRes.status === 'fulfilled') state.queues = qRes.value;
+
+      renderPreMarket();
+      renderUsQueues();
+
+      const now = new Date();
+      document.getElementById('syncTime').textContent = `آخر مزامنة: ${now.toISOString().slice(0,19).replace('T',' ')} UTC`;
+      document.getElementById('clock').textContent = `NY ${now.toLocaleTimeString('en-GB', { timeZone: 'America/New_York' })}`;
+    }
+
+    document.querySelectorAll('[data-ufilter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.ufilter;
+        document.querySelectorAll('[data-ufilter]').forEach(b => b.classList.toggle('active', b === btn));
+        renderPreMarket();
+      });
+    });
+
+    document.getElementById('relaxedBtn').addEventListener('click', (e) => {
+      showVolumeCandidates = !showVolumeCandidates;
+      e.target.textContent = `إظهار مرشحات الفوليوم عند نقص المؤشرات: ${showVolumeCandidates ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', showVolumeCandidates);
+      renderUsQueues();
+    });
+
+    document.getElementById('voiceBtn').addEventListener('click', (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', voiceEnabled);
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', syncAll);
+    syncAll();
+    setInterval(syncAll, 60000);
+  </script>
+</body>
+</html>
