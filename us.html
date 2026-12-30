@@ -131,16 +131,8 @@
       background: rgba(251, 191, 36, 0.14);
       color: var(--warn);
     }
-    .pill.buy {
-      border-color: rgba(52, 211, 153, 0.45);
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--pos);
-    }
-    .pill.sell {
-      border-color: rgba(251, 113, 133, 0.45);
-      background: rgba(251, 113, 133, 0.14);
-      color: var(--neg);
-    }
+    .pill.buy { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.14); color: var(--pos); }
+    .pill.sell { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.14); color: var(--neg); }
     .st-tag {
       display: inline-block;
       padding: 2px 7px;
@@ -154,7 +146,6 @@
     .st-tag.match { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.16); color: var(--pos); }
     .st-tag.near  { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
     .st-tag.vol   { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12); color: var(--warn); }
-    .st-tag.nodata{ border-color: rgba(251, 113, 133, 0.35); background: rgba(251, 113, 133, 0.12); color: var(--neg); }
     .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
     .alert-item {
       background: #07192d;
@@ -189,7 +180,6 @@
       gap: 10px;
       font-size: 12.5px;
     }
-    .ltr { direction: ltr; unicode-bidi: isolate; text-align: left; }
     bdi { unicode-bidi: isolate; }
     a.lnk { color: var(--blue); text-decoration: none; font-weight: 600; }
   </style>
@@ -217,7 +207,7 @@
       <button class="btn" data-ufilter="SELL" type="button">بيع / Short (Vol ≥ 300k)</button>
     </div>
     <div class="filter-group">
-      <button class="btn" id="relaxedBtn" type="button">إظهار مرشحات الفوليوم عند نقص المؤشرات: ON</button>
+      <button class="btn active" id="relaxedBtn" type="button">إظهار مرشحات الفوليوم عند نقص المؤشرات: ON</button>
     </div>
   </div>
 
@@ -232,13 +222,7 @@
           <table>
             <thead>
               <tr>
-                <th>الرمز</th>
-                <th>السعر</th>
-                <th>الفجوة %</th>
-                <th>حجم البريماركت</th>
-                <th>RVOL</th>
-                <th>الحالة</th>
-                <th>الشارت</th>
+                <th>الرمز</th><th>السعر</th><th>الفجوة %</th><th>حجم البريماركت</th><th>RVOL</th><th>الحالة</th><th>الشارت</th>
               </tr>
             </thead>
             <tbody id="pmRows"></tbody>
@@ -255,14 +239,7 @@
           <table>
             <thead>
               <tr>
-                <th>الرمز</th>
-                <th>النوع</th>
-                <th>السعر</th>
-                <th>الفريم</th>
-                <th>Quad</th>
-                <th>VVM</th>
-                <th>التأكيد</th>
-                <th>الشارت</th>
+                <th>الرمز</th><th>النوع</th><th>السعر</th><th>الفريم</th><th>Quad</th><th>VVM</th><th>التأكيد</th><th>الشارت</th>
               </tr>
             </thead>
             <tbody id="momRows"></tbody>
@@ -279,14 +256,7 @@
           <table>
             <thead>
               <tr>
-                <th>الرمز</th>
-                <th>الاتجاه</th>
-                <th>الفوليوم</th>
-                <th>1D vs EMA25</th>
-                <th>1D RSI</th>
-                <th>15m CCI 15/25/50</th>
-                <th>الحالة</th>
-                <th>الشارت</th>
+                <th>الرمز</th><th>الاتجاه</th><th>الفوليوم</th><th>1D vs EMA25</th><th>1D RSI</th><th>15m CCI 15/25/50</th><th>الحالة</th><th>الشارت</th>
               </tr>
             </thead>
             <tbody id="cciRows"></tbody>
@@ -303,14 +273,7 @@
           <table>
             <thead>
               <tr>
-                <th>الرمز</th>
-                <th>الاتجاه</th>
-                <th>الفوليوم</th>
-                <th>15m RSI</th>
-                <th>BB Upper/Lower</th>
-                <th>Fib R1 / S1</th>
-                <th>الحالة</th>
-                <th>الشارت</th>
+                <th>الرمز</th><th>الاتجاه</th><th>الفوليوم</th><th>15m RSI</th><th>BB Upper/Lower</th><th>Fib R1 / S1</th><th>الحالة</th><th>الشارت</th>
               </tr>
             </thead>
             <tbody id="brkRows"></tbody>
@@ -345,6 +308,7 @@
 
   <script>
     let voiceEnabled = true;
+    let lastSpokenStamp = '';
     let activeFilter = 'ALL';
     let showVolumeCandidates = true;
     let state = { pm: null, quad: null, queues: null };
@@ -378,6 +342,18 @@
       return !(m === 'SA' || m === 'TADAWUL' || m === 'KSA' || m.includes('سعود'));
     }
 
+    function speakTop(rows) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !rows.length) return;
+      const stamp = `${state.pm?.updated_at || ''}:${rows[0].sym}:${rows[0].gap ?? ''}`;
+      if (stamp === lastSpokenStamp) return;
+      lastSpokenStamp = stamp;
+      const top = rows.slice(0, 3).map(r => `${r.sym} ${r.gap != null ? r.gap.toFixed(1) + ' percent' : ''}`).join(', ');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(`US Pre-Market: ${top}`);
+      u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+
     function renderPreMarket() {
       const raw =
         Array.isArray(state.pm?.runners) ? state.pm.runners :
@@ -394,6 +370,7 @@
       }));
 
       if (activeFilter === 'GAP_UP') rows = rows.filter(x => (x.gap ?? -999) > 0);
+      if (activeFilter === 'SELL') rows = rows.filter(x => (x.gap ?? 0) < 0 && (x.vol ?? 0) >= 300000);
       rows.sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999));
 
       const updated = state.pm?.updated_at ? ` · ${String(state.pm.updated_at).replace('T',' ').replace('Z',' UTC')}` : '';
@@ -404,8 +381,8 @@
       const alerts = document.getElementById('alertList');
 
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="box-sub">لا توجد بيانات us-premarket.json بعد — أضف السكربت الخلفي للبريماركت أو راجع القوائم أدناه.</td></tr>';
-        mini.innerHTML = '<div class="mini box-sub">بانتظار us-premarket.json</div>';
+        tbody.innerHTML = '<tr><td colspan="7" class="box-sub">لا توجد بيانات مطابقة للفلتر الحالي.</td></tr>';
+        mini.innerHTML = '<div class="mini box-sub">لا توجد عناصر</div>';
         alerts.innerHTML = '<div class="box-sub">لا توجد تنبيهات بريماركت حالياً.</div>';
         document.getElementById('alertCount').textContent = '0';
         return;
@@ -413,13 +390,14 @@
 
       tbody.innerHTML = rows.slice(0, 30).map(r => {
         const gCls = (r.gap ?? 0) >= 0 ? 'pos' : 'neg';
+        const kind = r.status === 'LOW_VOL' ? 'vol' : ((r.gap ?? 0) >= 5 ? 'match' : 'near');
         return `<tr>
           <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
           <td><bdi>${fmt(r.price, 2)}</bdi></td>
           <td class="${gCls}"><bdi>${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(2) + '%' : '—'}</bdi></td>
           <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
           <td><bdi>${r.rvol !== null ? r.rvol.toFixed(2) + 'x' : '—'}</bdi></td>
-          <td>${badge(r.status, (r.gap ?? 0) >= 5 ? 'match' : 'near')}</td>
+          <td>${badge(r.status, kind)}</td>
           <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
         </tr>`;
       }).join('');
@@ -439,6 +417,7 @@
         </div>
       `).join('');
       document.getElementById('alertCount').textContent = String(rows.length);
+      speakTop(rows);
     }
 
     function renderUsQueues() {
@@ -472,16 +451,13 @@
         const price = num(pick(r, ['price', 'close']));
         const ema25 = num(pick(r, ['ema25', 'ema_25']));
         const rsi = num(pick(r, ['rsi1d', 'rsi_1d', 'rsi']));
-        const c15 = fmt(pick(r, ['cci15', 'cci_15']), 2);
-        const c25 = fmt(pick(r, ['cci25', 'cci_25']), 2);
-        const c50 = fmt(pick(r, ['cci50', 'cci_50']), 2);
         return `<tr>
           <td><strong><bdi>${esc(sym)}</bdi></strong></td>
           <td><span class="pill sell">SELL</span></td>
           <td><bdi>${vol !== null ? vol.toLocaleString('en-US') : 'غير متوفر'}</bdi></td>
           <td><bdi>${(price !== null && ema25 !== null) ? (price < ema25 ? 'أدنى EMA25' : 'أعلى EMA25') : '—'}</bdi></td>
           <td><bdi>${rsi !== null ? rsi.toFixed(1) : '—'}</bdi></td>
-          <td class="warn"><bdi>${c15} / ${c25} / ${c50}</bdi></td>
+          <td class="warn"><bdi>${fmt(pick(r, ['cci15', 'cci_15']), 2)} / ${fmt(pick(r, ['cci25', 'cci_25']), 2)} / ${fmt(pick(r, ['cci50', 'cci_50']), 2)}</bdi></td>
           <td>${badge(pick(r, ['cci_match']) ? 'MATCH' : 'VOL_ONLY', pick(r, ['cci_match']) ? 'match' : 'vol')}</td>
           <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(sym)}">فتح</a></td>
         </tr>`;
@@ -547,6 +523,7 @@
       voiceEnabled = !voiceEnabled;
       e.target.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
       e.target.classList.toggle('active', voiceEnabled);
+      if (voiceEnabled && state.pm) { lastSpokenStamp = ''; renderPreMarket(); }
     });
 
     document.getElementById('refreshBtn').addEventListener('click', syncAll);
