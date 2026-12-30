@@ -141,6 +141,36 @@
       background: rgba(251, 113, 133, 0.14);
       color: var(--neg);
     }
+    .st-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.8px;
+      font-weight: 700;
+      border: 1px solid rgba(141, 179, 214, 0.35);
+      background: rgba(141, 179, 214, 0.12);
+      color: var(--mut);
+    }
+    .st-tag.match {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--pos);
+    }
+    .st-tag.near {
+      border-color: rgba(34, 211, 238, 0.45);
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+    }
+    .st-tag.vol {
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--warn);
+    }
+    .st-tag.nodata {
+      border-color: rgba(251, 113, 133, 0.35);
+      background: rgba(251, 113, 133, 0.12);
+      color: var(--neg);
+    }
     .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
     .alert-item {
       background: #07192d;
@@ -393,6 +423,10 @@
 
     const getVolume = (r) => num(pick(r, VOL_KEYS));
 
+    function statusBadge(label, kind = 'vol') {
+      return `<span class="st-tag ${kind}"><bdi>${esc(label)}</bdi></span>`;
+    }
+
     function tvChartUrl(market, sym) {
       const m = String(market || '').toUpperCase();
       const tvSym = (m === 'SA' || m === 'TADAWUL') ? `TADAWUL:${sym}` : sym;
@@ -460,14 +494,23 @@
 
       const hasIndicators = [price, ema25, rsi1d, cci15, cci25, cci50].every(v => v !== null);
       let strictMatch = false;
+      const missing = [];
 
       if (hasIndicators) {
         if (market === 'SA' && side === 'BUY') {
           const crossOrAbove = cci15Prev !== null ? (cci15 >= 50 && (cci15Prev < 50 || cci15 >= 50)) : cci15 >= 50;
-          strictMatch = volOk && price > ema25 && rsi1d > 50 && crossOrAbove && cci25 > 50 && cci50 > 50;
+          if (!volOk) missing.push('VOL');
+          if (!(price > ema25)) missing.push('<EMA25');
+          if (!(rsi1d > 50)) missing.push('RSI<50');
+          if (!(crossOrAbove && cci25 > 50 && cci50 > 50)) missing.push('CCI<50');
+          strictMatch = missing.length === 0;
         } else if (market === 'US' && side === 'SELL') {
           const crossOrBelow = cci15Prev !== null ? (cci15 <= -50 && (cci15Prev > -50 || cci15 <= -50)) : cci15 <= -50;
-          strictMatch = volOk && price < ema25 && rsi1d < 50 && crossOrBelow && cci25 < -50 && cci50 < -50;
+          if (!volOk) missing.push('VOL');
+          if (!(price < ema25)) missing.push('>EMA25');
+          if (!(rsi1d < 50)) missing.push('RSI>50');
+          if (!(crossOrBelow && cci25 < -50 && cci50 < -50)) missing.push('CCI>-50');
+          strictMatch = missing.length === 0;
         }
       }
 
@@ -475,6 +518,24 @@
       const passed = explicitFlag !== null ? Boolean(explicitFlag) : strictMatch;
       const showInPreview = showVolumeCandidates && (!hasVol || volOk);
       if (!passed && !showInPreview) return null;
+
+      let statusLabel = 'MATCH';
+      let statusKind = 'match';
+      if (!passed) {
+        if (!hasVol) {
+          statusLabel = 'NO_VOL_DATA';
+          statusKind = 'nodata';
+        } else if (!hasIndicators) {
+          statusLabel = 'VOL_ONLY · NO_IND';
+          statusKind = 'vol';
+        } else if (missing.length === 1) {
+          statusLabel = `NEAR · ${missing[0]}`;
+          statusKind = 'near';
+        } else {
+          statusLabel = `VOL_ONLY · ${missing.slice(0, 2).join(' / ')}`;
+          statusKind = 'vol';
+        }
+      }
 
       return {
         market,
@@ -484,7 +545,8 @@
         emaStatus: (price !== null && ema25 !== null) ? (price > ema25 ? 'أعلى EMA25' : 'أدنى EMA25') : '—',
         rsi1d: rsi1d !== null ? rsi1d.toFixed(1) : '—',
         cciTriple: hasIndicators ? `${fmt(cci15, 2)} / ${fmt(cci25, 2)} / ${fmt(cci50, 2)}` : 'بانتظار CCI',
-        status: passed ? 'MATCH' : (hasVol ? 'VOL_ONLY' : 'NO_VOL_DATA')
+        statusLabel,
+        statusKind
       };
     }
 
@@ -514,16 +576,44 @@
       const hasSell = [price, rsi15, bbLower, fibS1].every(v => v !== null);
 
       let strictMatch = false;
+      const missing = [];
+
       if (market === 'SA' && side === 'BUY' && hasBuy) {
-        strictMatch = volOk && rsi15 >= 70 && price >= bbUpper && price >= fibR1;
+        if (!volOk) missing.push('VOL');
+        if (!(rsi15 >= 70)) missing.push('RSI<70');
+        if (!(price >= bbUpper)) missing.push('<BB');
+        if (!(price >= fibR1)) missing.push('<Fib');
+        strictMatch = missing.length === 0;
       } else if (market === 'US' && side === 'SELL' && hasSell) {
-        strictMatch = volOk && rsi15 <= 30 && price <= bbLower && price <= fibS1;
+        if (!volOk) missing.push('VOL');
+        if (!(rsi15 <= 30)) missing.push('RSI>30');
+        if (!(price <= bbLower)) missing.push('>BB');
+        if (!(price <= fibS1)) missing.push('>Fib');
+        strictMatch = missing.length === 0;
       }
 
       const explicitFlag = pick(r, ['breakout_match', 'match_breakout']);
       const passed = explicitFlag !== null ? Boolean(explicitFlag) : strictMatch;
       const showInPreview = showVolumeCandidates && (!hasVol || volOk);
       if (!passed && !showInPreview) return null;
+
+      let statusLabel = 'BREAKOUT';
+      let statusKind = 'match';
+      if (!passed) {
+        if (!hasVol) {
+          statusLabel = 'NO_VOL_DATA';
+          statusKind = 'nodata';
+        } else if (!hasBuy && !hasSell) {
+          statusLabel = 'VOL_ONLY · NO_IND';
+          statusKind = 'vol';
+        } else if (missing.length === 1) {
+          statusLabel = `NEAR · ${missing[0]}`;
+          statusKind = 'near';
+        } else {
+          statusLabel = `VOL_ONLY · ${missing.slice(0, 2).join(' / ')}`;
+          statusKind = 'vol';
+        }
+      }
 
       return {
         market,
@@ -533,7 +623,8 @@
         rsi15: rsi15 !== null ? rsi15.toFixed(1) : '—',
         bb: `${fmt(bbUpper, 2)} / ${fmt(bbLower, 2)}`,
         fib: `${fmt(fibR1, 2)} / ${fmt(fibS1, 2)}`,
-        status: passed ? 'BREAKOUT' : (hasVol ? 'VOL_ONLY' : 'NO_VOL_DATA')
+        statusLabel,
+        statusKind
       };
     }
 
@@ -542,7 +633,9 @@
 
       const cciSource = xCci.length ? xCci : pools;
       const cciList = cciSource.map(evalCciRow).filter(Boolean).slice(0, 25);
-      document.getElementById('cciMeta').textContent = `${cciList.length} matched`;
+      const cciNearCount = cciList.filter(x => x.statusKind === 'near').length;
+      document.getElementById('cciMeta').textContent =
+        `${cciList.length} matched` + (cciNearCount ? ` · ${cciNearCount} near` : '');
       const cciTbody = document.getElementById('cciRows');
       cciTbody.innerHTML = cciList.length ? cciList.map(row => `<tr>
         <td><bdi>${esc(row.market)}</bdi></td>
@@ -552,13 +645,15 @@
         <td><bdi>${esc(row.emaStatus)}</bdi></td>
         <td><bdi>${esc(row.rsi1d)}</bdi></td>
         <td class="warn"><bdi>${esc(row.cciTriple)}</bdi></td>
-        <td><bdi>${esc(row.status)}</bdi></td>
+        <td>${statusBadge(row.statusLabel, row.statusKind)}</td>
         <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl(row.market, row.symbol)}">فتح</a></td>
       </tr>`).join('') : '<tr><td colspan="9" class="box-sub">لا توجد أسهم محققة لقائمة CCI + EMA25 (أو غائب حقل الفوليوم في المصدر الحالي).</td></tr>';
 
       const brkSource = xBrk.length ? xBrk : pools;
       const brkList = brkSource.map(evalBreakoutRow).filter(Boolean).slice(0, 25);
-      document.getElementById('brkMeta').textContent = `${brkList.length} matched`;
+      const brkNearCount = brkList.filter(x => x.statusKind === 'near').length;
+      document.getElementById('brkMeta').textContent =
+        `${brkList.length} matched` + (brkNearCount ? ` · ${brkNearCount} near` : '');
       const brkTbody = document.getElementById('brkRows');
       brkTbody.innerHTML = brkList.length ? brkList.map(row => `<tr>
         <td><bdi>${esc(row.market)}</bdi></td>
@@ -568,7 +663,7 @@
         <td><bdi>${esc(row.rsi15)}</bdi></td>
         <td><bdi>${esc(row.bb)}</bdi></td>
         <td><bdi>${esc(row.fib)}</bdi></td>
-        <td class="pos"><bdi>${esc(row.status)}</bdi></td>
+        <td>${statusBadge(row.statusLabel, row.statusKind)}</td>
         <td><a class="lnk" target="_blank" rel="noopener" href="${tvChartUrl(row.market, row.symbol)}">فتح</a></td>
       </tr>`).join('') : '<tr><td colspan="9" class="box-sub">لا توجد اختراقات افتتاحية (15m RSI/BB/Fib) في اللقطة الحالية.</td></tr>';
     }
