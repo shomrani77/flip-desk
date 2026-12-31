@@ -1,141 +1,141 @@
 {
-  "updated_at": "2026-12-31T15:20:53Z",
+  "updated_at": "2026-12-31T15:28:32Z",
   "source": "yahoo_v8_chart_prepost",
   "count": 17,
   "runners": [
     {
       "symbol": "WNW",
-      "price": 2.41,
-      "gap_pct": 296.32,
-      "premarket_volume": 45827516,
+      "price": 2.65,
+      "gap_pct": 335.78,
+      "premarket_volume": 46143284,
       "rvol": null,
       "status": "PM_RUNNER"
     },
     {
       "symbol": "JLHL",
-      "price": 24.54,
-      "gap_pct": 28.35,
-      "premarket_volume": 885209,
+      "price": 24.74,
+      "gap_pct": 29.37,
+      "premarket_volume": 907768,
       "rvol": null,
       "status": "PM_RUNNER"
     },
     {
       "symbol": "GMM",
-      "price": 0.96,
-      "gap_pct": 5.84,
-      "premarket_volume": 16040,
+      "price": 1.01,
+      "gap_pct": 11.84,
+      "premarket_volume": 24198,
       "rvol": null,
       "status": "LOW_VOL"
     },
     {
       "symbol": "COIN",
-      "price": 96.36,
-      "gap_pct": 3.28,
-      "premarket_volume": 2578033,
+      "price": 96.86,
+      "gap_pct": 3.82,
+      "premarket_volume": 2667190,
       "rvol": null,
       "status": "REGULAR"
     },
     {
       "symbol": "BB",
-      "price": 14.73,
-      "gap_pct": 1.83,
-      "premarket_volume": 12006360,
+      "price": 14.81,
+      "gap_pct": 2.39,
+      "premarket_volume": 12745894,
       "rvol": null,
       "status": "REGULAR"
     },
     {
       "symbol": "TSLA",
-      "price": 386.43,
-      "gap_pct": -0.29,
-      "premarket_volume": 4432752,
-      "rvol": null,
-      "status": "FLAT_OR_RED"
-    },
-    {
-      "symbol": "AAPL",
-      "price": 338.46,
-      "gap_pct": -0.45,
-      "premarket_volume": 3222639,
-      "rvol": null,
-      "status": "FLAT_OR_RED"
-    },
-    {
-      "symbol": "NVDA",
-      "price": 135.95,
-      "gap_pct": -0.53,
-      "premarket_volume": 27298469,
+      "price": 386.64,
+      "gap_pct": -0.23,
+      "premarket_volume": 4717260,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
       "symbol": "PLTR",
-      "price": 211.62,
-      "gap_pct": -0.61,
-      "premarket_volume": 3342396,
+      "price": 212.3,
+      "gap_pct": -0.29,
+      "premarket_volume": 3564518,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
-      "symbol": "MSFT",
-      "price": 458.37,
-      "gap_pct": -0.82,
-      "premarket_volume": 1361503,
+      "symbol": "AAPL",
+      "price": 338.61,
+      "gap_pct": -0.4,
+      "premarket_volume": 3474575,
+      "rvol": null,
+      "status": "FLAT_OR_RED"
+    },
+    {
+      "symbol": "NVDA",
+      "price": 135.84,
+      "gap_pct": -0.61,
+      "premarket_volume": 30003188,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
       "symbol": "AMZN",
-      "price": 269.45,
-      "gap_pct": -0.88,
-      "premarket_volume": 3389276,
+      "price": 269.81,
+      "gap_pct": -0.75,
+      "premarket_volume": 3694778,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
       "symbol": "META",
-      "price": 698.93,
-      "gap_pct": -0.89,
-      "premarket_volume": 1485880,
+      "price": 699.81,
+      "gap_pct": -0.76,
+      "premarket_volume": 1606240,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
-      "symbol": "AMD",
-      "price": 466.0,
-      "gap_pct": -1.49,
-      "premarket_volume": 2778687,
+      "symbol": "MSFT",
+      "price": 458.58,
+      "gap_pct": -0.78,
+      "premarket_volume": 1549612,
       "rvol": null,
       "status": "FLAT_OR_RED"
     },
     {
       "symbol": "SMCI",
-      "price": 25.67,
-      "gap_pct": -1.53,
-      "premarket_volume": 2798723,
+      "price": 25.68,
+      "gap_pct": -1.5,
+      "premarket_volume": 3053689,
       "rvol": null,
       "status": "FLAT_OR_RED"
+    },
+    {
+      "symbol": "AMD",
+      "price": 465.2,
+      "gap_pct": -1.66,
+      "premarket_volume": 3046798,
+      "rvol": null,
+      "status": "FLAT_OR_RED"
+    },
+    {
+      "symbol": "QXL",
+      "price": 3.35,
+      "gap_pct": -3.74,
+      "premarket_volume": 61015,
+      "rvol": null,
+      "status": "LOW_VOL"
     },
     {
       "symbol": "WCT",
       "price": 4.15,
       "gap_pct": -3.93,
-      "premarket_volume": 4517,
-      "rvol": null,
-      "status": "LOW_VOL"
-    },
-    {
-      "symbol": "QXL",
-      "price": 3.34,
-      "gap_pct": -3.99,
-      "premarket_volume": 60594,
+      "premarket_volume": 4549,
       "rvol": null,
       "status": "LOW_VOL"
     },
     {
       "symbol": "FRMI",
-      "price": 1.64,
-      "gap_pct": -5.46,
-      "premarket_volume": 3970854,
+      "price": 1.65,
+      "gap_pct": -4.89,
+      "premarket_volume": 4172004,
       "rvol": null,
       "status": "FLAT_OR_RED"
     }
