@@ -49,6 +49,15 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .feed-tag {
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--warn);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn, select, input {
       background: #07192d;
@@ -189,6 +198,7 @@
     <div class="brand">
       <h1>FLIP DESK</h1>
       <span class="tag" id="sessionTag">US PRE-MARKET</span>
+      <span class="feed-tag" id="feedTag">Feed: —</span>
       <span class="box-sub" id="clock">جارٍ المزامنة...</span>
     </div>
     <div class="controls">
@@ -294,7 +304,7 @@
       <div class="box">
         <div class="box-hd">
           <span>Momentum Highlights — أبرز الرانيرز</span>
-          <span class="box-sub">Pre-Market</span>
+          <span class="box-sub">Pre-Market Snapshot</span>
         </div>
         <div class="mini-cards" id="miniCards"></div>
       </div>
@@ -376,6 +386,9 @@
       if (activeFilter === 'SELL') rows = rows.filter(x => (x.gap ?? 0) < 0 && (x.vol ?? 0) >= 300000);
       rows.sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999));
 
+      const srcName = state.pm?.source || 'us-premarket.json';
+      document.getElementById('feedTag').textContent = `Feed: ${srcName}`;
+
       const updated = state.pm?.updated_at ? ` · ${String(state.pm.updated_at).replace('T',' ').replace('Z',' UTC')}` : '';
       document.getElementById('pmMeta').textContent = `${rows.length} runners${updated}`;
 
@@ -448,16 +461,16 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('momMeta').textContent = `0 US strict · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('momMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد إشارات صارمة`;
         document.getElementById('momRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
           <tr>
             <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">WATCH</span></td>
+            <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${fmt(r.price, 2)}</bdi></td>
             <td><bdi>PM</bdi></td>
             <td><bdi>—</bdi></td>
             <td><bdi>—</bdi></td>
-            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td>${badge('FALLBACK_PM', 'vol')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
@@ -488,16 +501,16 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('cciMeta').textContent = `0 US matched · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('cciMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد مطابقات CCI`;
         document.getElementById('cciRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
           <tr>
             <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">PM</span></td>
+            <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
             <td><bdi>—</bdi></td>
             <td><bdi>—</bdi></td>
             <td><bdi>—</bdi></td>
-            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td>${badge('FALLBACK_PM', 'vol')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
@@ -526,16 +539,16 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('brkMeta').textContent = `0 US matched · Fallback: us-premarket.json (${pmFallback.length})`;
+        document.getElementById('brkMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد اختراقات`;
         document.getElementById('brkRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
           <tr>
             <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">PM</span></td>
+            <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
             <td><bdi>—</bdi></td>
             <td><bdi>— / —</bdi></td>
             <td><bdi>— / —</bdi></td>
-            <td>${badge('PM_ONLY', 'vol')}</td>
+            <td>${badge('FALLBACK_PM', 'vol')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
