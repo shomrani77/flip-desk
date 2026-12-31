@@ -12,6 +12,7 @@
       --line: #1d4b7a;
       --txt: #e9f4ff;
       --mut: #8db3d6;
+      --dim: #5c82a6;
       --cyan: #22d3ee;
       --blue: #38bdf8;
       --pos: #34d399;
@@ -50,9 +51,9 @@
       font-weight: 700;
     }
     .feed-tag {
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      color: var(--warn);
+      background: rgba(141, 179, 214, 0.12);
+      border: 1px solid rgba(141, 179, 214, 0.3);
+      color: var(--mut);
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 11.5px;
@@ -116,6 +117,7 @@
       flex-wrap: wrap;
     }
     .box-sub { color: var(--mut); font-size: 11.5px; font-weight: 400; }
+    .muted-val { color: var(--dim); font-size: 11.5px; }
     .tbl-wrap { overflow: auto; max-height: 290px; }
     table { width: 100%; border-collapse: collapse; min-width: 780px; }
     th, td {
@@ -127,6 +129,8 @@
     }
     th { color: var(--mut); background: #091e36; position: sticky; top: 0; z-index: 1; }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    tbody tr.extreme-row { background: rgba(34, 211, 238, 0.05); }
+    tbody tr.halt-row { background: rgba(251, 113, 133, 0.12); }
     .pos { color: var(--pos); font-weight: 700; }
     .neg { color: var(--neg); font-weight: 700; }
     .warn { color: var(--warn); font-weight: 700; }
@@ -136,9 +140,9 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--warn);
+      border: 1px solid rgba(141, 179, 214, 0.3);
+      background: rgba(141, 179, 214, 0.08);
+      color: var(--mut);
     }
     .pill.buy { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.14); color: var(--pos); }
     .pill.sell { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.14); color: var(--neg); }
@@ -148,14 +152,15 @@
       border-radius: 6px;
       font-size: 10.8px;
       font-weight: 700;
-      border: 1px solid rgba(141, 179, 214, 0.35);
-      background: rgba(141, 179, 214, 0.12);
+      border: 1px solid rgba(141, 179, 214, 0.28);
+      background: rgba(141, 179, 214, 0.09);
       color: var(--mut);
     }
     .st-tag.match { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.16); color: var(--pos); }
     .st-tag.near  { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
-    .st-tag.vol   { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12); color: var(--warn); }
-    .st-tag.halt  { border-color: rgba(251, 113, 133, 0.7); background: rgba(251, 113, 133, 0.22); color: var(--neg); }
+    .st-tag.vol   { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.14); color: var(--warn); }
+    .st-tag.halt  { border-color: rgba(251, 113, 133, 0.75); background: rgba(251, 113, 133, 0.24); color: var(--neg); }
+    .st-tag.fb    { border-color: rgba(141, 179, 214, 0.22); background: rgba(141, 179, 214, 0.06); color: var(--dim); font-weight: 600; }
     .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
     .alert-item {
       background: #07192d;
@@ -168,7 +173,7 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .alert-item.halt { border-right-color: var(--neg); border-color: rgba(251, 113, 133, 0.5); }
+    .alert-item.halt { border-right-color: var(--neg); border-color: rgba(251, 113, 133, 0.55); }
     .mini-cards { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .mini {
       background: #07192d;
@@ -178,7 +183,17 @@
       font-size: 12px;
       line-height: 1.6;
     }
+    .mini.extreme { border-color: rgba(34, 211, 238, 0.55); }
     .mini .sym { font-weight: 800; color: var(--cyan); font-size: 13.5px; }
+    .mini-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(141, 179, 214, 0.12);
+      color: var(--mut);
+    }
     .ticker-bar {
       margin-top: 12px;
       background: var(--panel);
@@ -342,7 +357,7 @@
     };
     const fmt = (v, d = 2, fb = '—') => { const n = num(v); return n !== null ? n.toFixed(d) : fb; };
     const tvUrl = (sym) => `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
-    const haltUrl = (sym) => `https://www.nasdaqtrader.com/trader.aspx?id=TradeHalts`;
+    const haltUrl = () => `https://www.nasdaqtrader.com/trader.aspx?id=TradeHalts`;
     const badge = (label, kind = 'vol') => `<span class="st-tag ${kind}"><bdi>${esc(label)}</bdi></span>`;
 
     function detectHalt(r) {
@@ -432,34 +447,41 @@
 
       tbody.innerHTML = rows.slice(0, 30).map(r => {
         const gCls = (r.gap ?? 0) >= 0 ? 'pos' : 'neg';
+        const isExtreme = (r.gap ?? 0) >= 100;
+        const rowCls = r.halted ? 'halt-row' : (isExtreme ? 'extreme-row' : '');
         const kind = r.halted ? 'halt' : (r.status === 'LOW_VOL' ? 'vol' : ((r.gap ?? 0) >= 5 ? 'match' : 'near'));
         const haltCell = r.halted
-          ? `<a class="lnk" target="_blank" rel="noopener" href="${haltUrl(r.sym)}">${badge(r.haltLabel, 'halt')}</a>`
-          : `<a class="box-sub" target="_blank" rel="noopener" href="${haltUrl(r.sym)}">فحص</a>`;
-        return `<tr>
+          ? `<a class="lnk" target="_blank" rel="noopener" href="${haltUrl()}">${badge(r.haltLabel, 'halt')}</a>`
+          : `<span class="muted-val">—</span>`;
+        return `<tr class="${rowCls}">
           <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
           <td><bdi>${fmt(r.price, 2)}</bdi></td>
           <td class="${gCls}"><bdi>${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(2) + '%' : '—'}</bdi></td>
           <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
-          <td><bdi>${r.rvol !== null ? r.rvol.toFixed(2) + 'x' : '—'}</bdi></td>
+          <td><bdi>${r.rvol !== null ? r.rvol.toFixed(2) + 'x' : '<span class="muted-val">N/A</span>'}</bdi></td>
           <td>${haltCell}</td>
           <td>${badge(r.status, kind)}</td>
           <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
         </tr>`;
       }).join('');
 
-      mini.innerHTML = rows.slice(0, 4).map(r => `
-        <div class="mini">
-          <div class="sym"><bdi>${esc(r.sym)}</bdi> · <span class="${(r.gap ?? 0) >= 0 ? 'pos' : 'neg'}">${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(1) + '%' : '—'}</span></div>
-          <div>السعر: <bdi>${fmt(r.price, 2)}</bdi></div>
-          <div class="box-sub">Vol: <bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi>${r.halted ? ' · <span class="neg">HALT</span>' : ''}</div>
-        </div>
-      `).join('');
+      mini.innerHTML = rows.slice(0, 4).map(r => {
+        const isExtreme = (r.gap ?? 0) >= 100;
+        const tagText = r.halted ? 'HALT' : (isExtreme ? 'EXTREME GAP' : (r.status === 'LOW_VOL' ? 'LOW VOL' : 'ACTIVE'));
+        return `
+          <div class="mini ${isExtreme ? 'extreme' : ''}">
+            <div class="sym"><bdi>${esc(r.sym)}</bdi> · <span class="${(r.gap ?? 0) >= 0 ? 'pos' : 'neg'}">${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(1) + '%' : '—'}</span></div>
+            <div>السعر: <bdi>${fmt(r.price, 2)}</bdi></div>
+            <div class="box-sub">Vol: <bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></div>
+            <div class="mini-badge">${tagText}</div>
+          </div>
+        `;
+      }).join('');
 
       alerts.innerHTML = rows.slice(0, 8).map(r => `
         <div class="alert-item ${r.halted ? 'halt' : ''}">
           <div><strong><bdi>${esc(r.sym)}</bdi></strong> Gap <bdi>${r.gap !== null ? r.gap.toFixed(2) + '%' : '—'}</bdi>${r.halted ? ' · <span class="neg">HALT</span>' : ''}</div>
-          <div class="box-sub">RVOL <bdi>${r.rvol !== null ? r.rvol.toFixed(1) + 'x' : '—'}</bdi></div>
+          <div class="box-sub">RVOL <bdi>${r.rvol !== null ? r.rvol.toFixed(1) + 'x' : 'N/A'}</bdi></div>
         </div>
       `).join('');
       document.getElementById('alertCount').textContent = String(rows.length);
@@ -498,9 +520,9 @@
             <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${fmt(r.price, 2)}</bdi></td>
             <td><bdi>PM</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td>${badge('FALLBACK_PM', 'vol')}</td>
+            <td><span class="muted-val">—</span></td>
+            <td><span class="muted-val">—</span></td>
+            <td>${badge('FALLBACK_PM', 'fb')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
@@ -537,10 +559,10 @@
             <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
             <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td>${badge('FALLBACK_PM', 'vol')}</td>
+            <td><span class="muted-val">—</span></td>
+            <td><span class="muted-val">—</span></td>
+            <td><span class="muted-val">—</span></td>
+            <td>${badge('FALLBACK_PM', 'fb')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
@@ -575,10 +597,10 @@
             <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
             <td><span class="pill">FALLBACK</span></td>
             <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
-            <td><bdi>—</bdi></td>
-            <td><bdi>— / —</bdi></td>
-            <td><bdi>— / —</bdi></td>
-            <td>${badge('FALLBACK_PM', 'vol')}</td>
+            <td><span class="muted-val">—</span></td>
+            <td><span class="muted-val">— / —</span></td>
+            <td><span class="muted-val">— / —</span></td>
+            <td>${badge('FALLBACK_PM', 'fb')}</td>
             <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
           </tr>
         `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
