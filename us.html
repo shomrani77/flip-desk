@@ -188,7 +188,7 @@
   <div class="topbar">
     <div class="brand">
       <h1>FLIP DESK</h1>
-      <span class="tag">US PRE-MARKET</span>
+      <span class="tag" id="sessionTag">US PRE-MARKET</span>
       <span class="box-sub" id="clock">جارٍ المزامنة...</span>
     </div>
     <div class="controls">
@@ -558,6 +558,17 @@
       const now = new Date();
       document.getElementById('syncTime').textContent = `آخر مزامنة: ${now.toISOString().slice(0,19).replace('T',' ')} UTC`;
       document.getElementById('clock').textContent = `NY ${now.toLocaleTimeString('en-GB', { timeZone: 'America/New_York' })}`;
+
+      const nyNow = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+      const day = nyNow.getDay();
+      const mins = nyNow.getHours() * 60 + nyNow.getMinutes();
+      let sessionLabel = 'US CLOSED';
+      if (day !== 0 && day !== 6) {
+        if (mins >= 240 && mins < 570) sessionLabel = 'US PRE-MARKET';
+        else if (mins >= 570 && mins < 960) sessionLabel = 'US OPEN';
+        else if (mins >= 960 && mins < 1200) sessionLabel = 'US AFTER-HOURS';
+      }
+      document.getElementById('sessionTag').textContent = sessionLabel;
     }
 
     document.querySelectorAll('[data-ufilter]').forEach(btn => {
