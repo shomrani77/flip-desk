@@ -137,6 +137,13 @@
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
     tbody tr.extreme-row { background: rgba(34, 211, 238, 0.05); }
     tbody tr.halt-row { background: rgba(251, 113, 133, 0.12); }
+    .empty-state {
+      padding: 16px 14px;
+      text-align: center;
+      color: var(--mut);
+      font-size: 12.5px;
+      line-height: 1.7;
+    }
     .pos { color: var(--pos); font-weight: 700; }
     .neg { color: var(--neg); font-weight: 700; }
     .warn { color: var(--warn); font-weight: 700; }
@@ -166,7 +173,6 @@
     .st-tag.near  { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
     .st-tag.vol   { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.14); color: var(--warn); }
     .st-tag.halt  { border-color: rgba(251, 113, 133, 0.75); background: rgba(251, 113, 133, 0.24); color: var(--neg); }
-    .st-tag.fb    { border-color: rgba(141, 179, 214, 0.22); background: rgba(141, 179, 214, 0.06); color: var(--dim); font-weight: 600; }
     .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
     .alert-item {
       background: #07192d;
@@ -225,7 +231,7 @@
       <span class="box-sub" id="clock">جارٍ المزامنة...</span>
     </div>
     <div class="controls">
-      <button class="btn active" id="voiceBtn" type="button" title="تبديل وضع الصوت: ON / HALT ONLY / OFF">Voice: ON</button>
+      <button class="btn active" id="voiceBtn" type="button" title="تبديل وضع الصوت: ON / HALT / OFF">Voice: ON</button>
       <button class="btn" id="testVoiceBtn" type="button">اختبار صوت</button>
       <button class="btn" id="refreshBtn" type="button">تحديث الآن</button>
       <a class="btn" href="./live.html?v=14">السوق السعودي (Live)</a>
@@ -270,7 +276,7 @@
           <span>New Momentum — إشارات US الصارمة</span>
           <span class="box-sub" id="momMeta">0 qualifying</span>
         </div>
-        <div class="tbl-wrap">
+        <div class="tbl-wrap" id="momWrap">
           <table>
             <thead>
               <tr>
@@ -287,7 +293,7 @@
           <span>CCI + EMA25 Queue — US بيع (300k+)</span>
           <span class="box-sub" id="cciMeta">0 matched</span>
         </div>
-        <div class="tbl-wrap">
+        <div class="tbl-wrap" id="cciWrap">
           <table>
             <thead>
               <tr>
@@ -304,7 +310,7 @@
           <span>Open Breakout 15m — بداية السوق الأمريكي</span>
           <span class="box-sub" id="brkMeta">0 matched</span>
         </div>
-        <div class="tbl-wrap">
+        <div class="tbl-wrap" id="brkWrap">
           <table>
             <thead>
               <tr>
@@ -342,9 +348,8 @@
   </div>
 
   <script>
-    // أوضاع الصوت: 'ON' (تنبيهات مختصرة + HALT) | 'HALT' (إيقاف فقط) | 'OFF'
     const VOICE_MODES = ['ON', 'HALT', 'OFF'];
-    const VOICE_COOLDOWN_MS = 180000; // 3 دقائق بين التنبيهات الصوتية لنفس الصدارة
+    const VOICE_COOLDOWN_MS = 180000;
 
     let voiceMode = 'ON';
     let lastSpokenAt = 0;
@@ -452,7 +457,6 @@
 
     function handleVoiceAlerts(rows, force = false) {
       if (voiceMode === 'OFF' || !rows.length) return;
-
       const haltedNow = rows.filter(r => r.halted);
       const newHalts = haltedNow.filter(r => !lastHaltedSigs.has(`${r.sym}:${r.haltLabel}`));
       lastHaltedSigs = new Set(haltedNow.map(r => `${r.sym}:${r.haltLabel}`));
@@ -465,7 +469,6 @@
       }
 
       if (voiceMode !== 'ON') return;
-
       const topSig = rows.slice(0, 3).map(r => `${r.sym}:${r.gap != null ? r.gap.toFixed(1) : ''}`).join('|');
       const now = Date.now();
       if (!force && topSig === lastSpokenSig && (now - lastSpokenAt) < VOICE_COOLDOWN_MS) return;
@@ -475,6 +478,10 @@
       lastSpokenAt = now;
       const top = rows.slice(0, 2).map(r => `${r.sym} ${r.gap != null ? r.gap.toFixed(1) + ' percent' : ''}`).join(', ');
       speakText(`Flip desk: ${top}`, false);
+    }
+
+    function renderEmptyQueue(wrapId, msg) {
+      document.getElementById(wrapId).innerHTML = `<div class="empty-state">${msg}</div>`;
     }
 
     function renderPreMarket() {
@@ -546,15 +553,14 @@
     }
 
     function renderUsQueues() {
-      const pmFallback = getPmRows()
-        .filter(r => r.sym !== '—')
-        .sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999))
-        .slice(0, 6);
+      const rejected = num(state.quad?.rejected_count);
+      const vvmReq = state.quad?.us_vvm_required === true ? ' · VVM مطلوب' : '';
+      const rejText = rejected !== null ? ` · مرفوض: ${rejected}${vvmReq}` : '';
 
       const qRows = (Array.isArray(state.quad?.rows) ? state.quad.rows : []).filter(isUsRow);
       const strict = qRows.filter(r => pick(r, ['strict', 'is_strict', 'pass_strict']) !== false);
       if (strict.length) {
-        document.getElementById('momMeta').textContent = `${strict.length} qualifying / ${qRows.length} US`;
+        document.getElementById('momMeta').textContent = `${strict.length} qualifying${rejText}`;
         document.getElementById('momRows').innerHTML = strict.map(r => {
           const sym = pick(r, ['symbol', 'sym', 'الرمز']) || '—';
           const side = String(pick(r, ['side', 'type', 'النوع']) || 'SIGNAL').toUpperCase();
@@ -570,19 +576,8 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('momMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد إشارات صارمة`;
-        document.getElementById('momRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
-          <tr>
-            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">FALLBACK</span></td>
-            <td><bdi>${fmt(r.price, 2)}</bdi></td>
-            <td><bdi>PM</bdi></td>
-            <td><span class="muted-val">—</span></td>
-            <td><span class="muted-val">—</span></td>
-            <td>${badge('FALLBACK_PM', 'fb')}</td>
-            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
-          </tr>
-        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد إشارات US صارمة في اللقطة الحالية.</td></tr>';
+        document.getElementById('momMeta').textContent = `0 strict${rejText}`;
+        renderEmptyQueue('momWrap', `لا توجد إشارات US صارمة في اللقطة الحالية${rejected !== null ? ` (تم رفض ${rejected} سهماً${vvmReq})` : ''}. راجع جدول Runners أعلاه.`);
       }
 
       const cciSrc = (Array.isArray(state.queues?.cci_queue) ? state.queues.cci_queue : qRows).filter(isUsRow);
@@ -610,19 +605,8 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('cciMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد مطابقات CCI`;
-        document.getElementById('cciRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
-          <tr>
-            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">FALLBACK</span></td>
-            <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
-            <td><span class="muted-val">—</span></td>
-            <td><span class="muted-val">—</span></td>
-            <td><span class="muted-val">—</span></td>
-            <td>${badge('FALLBACK_PM', 'fb')}</td>
-            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
-          </tr>
-        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد صفوف US محققة لقائمة CCI + EMA25.</td></tr>';
+        document.getElementById('cciMeta').textContent = `0 matched${rejText}`;
+        renderEmptyQueue('cciWrap', 'لا توجد مطابقات CCI + EMA25 لأسهم US في اللقطة الحالية.');
       }
 
       const brkSrc = (Array.isArray(state.queues?.open_breakout_queue) ? state.queues.open_breakout_queue : qRows).filter(isUsRow);
@@ -648,19 +632,8 @@
           </tr>`;
         }).join('');
       } else {
-        document.getElementById('brkMeta').textContent = `Fallback Snapshot (${pmFallback.length}) · لا توجد اختراقات`;
-        document.getElementById('brkRows').innerHTML = pmFallback.length ? pmFallback.map(r => `
-          <tr>
-            <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
-            <td><span class="pill">FALLBACK</span></td>
-            <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
-            <td><span class="muted-val">—</span></td>
-            <td><span class="muted-val">— / —</span></td>
-            <td><span class="muted-val">— / —</span></td>
-            <td>${badge('FALLBACK_PM', 'fb')}</td>
-            <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
-          </tr>
-        `).join('') : '<tr><td colspan="8" class="box-sub">لا توجد اختراقات افتتاحية US في اللقطة الحالية.</td></tr>';
+        document.getElementById('brkMeta').textContent = `0 matched${rejText}`;
+        renderEmptyQueue('brkWrap', 'لا توجد اختراقات افتتاحية 15m لأسهم US في اللقطة الحالية.');
       }
     }
 
