@@ -117,7 +117,7 @@
     }
     .box-sub { color: var(--mut); font-size: 11.5px; font-weight: 400; }
     .tbl-wrap { overflow: auto; max-height: 290px; }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
     th, td {
       padding: 8px 10px;
       border-bottom: 1px solid rgba(29, 75, 122, 0.55);
@@ -155,6 +155,7 @@
     .st-tag.match { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.16); color: var(--pos); }
     .st-tag.near  { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
     .st-tag.vol   { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12); color: var(--warn); }
+    .st-tag.halt  { border-color: rgba(251, 113, 133, 0.7); background: rgba(251, 113, 133, 0.22); color: var(--neg); }
     .alerts { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; }
     .alert-item {
       background: #07192d;
@@ -167,6 +168,7 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .alert-item.halt { border-right-color: var(--neg); border-color: rgba(251, 113, 133, 0.5); }
     .mini-cards { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .mini {
       background: #07192d;
@@ -215,6 +217,7 @@
       <button class="btn active" data-ufilter="ALL" type="button">الكل</button>
       <button class="btn" data-ufilter="GAP_UP" type="button">صاعد بريماركت (Gap &gt; 0%)</button>
       <button class="btn" data-ufilter="SELL" type="button">بيع / Short (Vol ≥ 300k)</button>
+      <button class="btn" data-ufilter="HALT" type="button">موقوف / Halt فقط</button>
     </div>
     <div class="filter-group">
       <button class="btn active" id="relaxedBtn" type="button">إظهار مرشحات الفوليوم عند نقص المؤشرات: ON</button>
@@ -232,7 +235,7 @@
           <table>
             <thead>
               <tr>
-                <th>الرمز</th><th>السعر</th><th>الفجوة %</th><th>حجم البريماركت</th><th>RVOL</th><th>الحالة</th><th>الشارت</th>
+                <th>الرمز</th><th>السعر</th><th>الفجوة %</th><th>حجم البريماركت</th><th>RVOL</th><th>Halt</th><th>الحالة</th><th>الشارت</th>
               </tr>
             </thead>
             <tbody id="pmRows"></tbody>
@@ -312,7 +315,7 @@
   </div>
 
   <div class="ticker-bar">
-    <div id="newsText"><strong>US FEED:</strong> <bdi>us-premarket.json</bdi> + <bdi>quad-data.json</bdi> + <bdi>scanner-queues.json</bdi></div>
+    <div id="newsText"><strong>US FEED:</strong> <bdi>us-premarket.json</bdi> + <bdi>quad-data.json</bdi> + <bdi>scanner-queues.json</bdi> · <a class="lnk" target="_blank" rel="noopener" href="https://www.nasdaqtrader.com/trader.aspx?id=TradeHalts">Nasdaq Trade Halts</a></div>
     <div class="box-sub" id="syncTime">آخر مزامنة: —</div>
   </div>
 
@@ -339,7 +342,24 @@
     };
     const fmt = (v, d = 2, fb = '—') => { const n = num(v); return n !== null ? n.toFixed(d) : fb; };
     const tvUrl = (sym) => `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
+    const haltUrl = (sym) => `https://www.nasdaqtrader.com/trader.aspx?id=TradeHalts`;
     const badge = (label, kind = 'vol') => `<span class="st-tag ${kind}"><bdi>${esc(label)}</bdi></span>`;
+
+    function detectHalt(r) {
+      const flag = pick(r, ['halted', 'is_halted', 'halt', 'halt_flag']);
+      const statusStr = String(pick(r, ['halt_status', 'status', 'state']) || '').toUpperCase();
+      const reason = pick(r, ['halt_reason', 'halt_code', 'reason']);
+      const isHalted =
+        flag === true ||
+        String(flag || '').toUpperCase() === 'TRUE' ||
+        statusStr.includes('HALT') ||
+        statusStr.includes('PAUSE') ||
+        statusStr.includes('SUSPEND');
+      if (isHalted) {
+        return { halted: true, label: reason ? `HALT (${reason})` : 'HALTED' };
+      }
+      return { halted: false, label: '—' };
+    }
 
     async function fetchJson(path) {
       const r = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' });
@@ -358,14 +378,19 @@
         Array.isArray(state.pm?.items) ? state.pm.items :
         Array.isArray(state.queues?.us_premarket) ? state.queues.us_premarket : [];
 
-      return raw.map(r => ({
-        sym: pick(r, ['symbol', 'sym', 'ticker']) || '—',
-        price: num(pick(r, ['price', 'premarket_price', 'last', 'close'])),
-        gap: num(pick(r, ['gap_pct', 'gap', 'change_pct'])),
-        vol: num(pick(r, ['premarket_volume', 'pm_volume', 'volume', 'vol'])),
-        rvol: num(pick(r, ['rvol', 'rel_volume'])),
-        status: pick(r, ['status', 'state']) || 'PM_RUNNER'
-      }));
+      return raw.map(r => {
+        const halt = detectHalt(r);
+        return {
+          sym: pick(r, ['symbol', 'sym', 'ticker']) || '—',
+          price: num(pick(r, ['price', 'premarket_price', 'last', 'close'])),
+          gap: num(pick(r, ['gap_pct', 'gap', 'change_pct'])),
+          vol: num(pick(r, ['premarket_volume', 'pm_volume', 'volume', 'vol'])),
+          rvol: num(pick(r, ['rvol', 'rel_volume'])),
+          status: pick(r, ['status', 'state']) || 'PM_RUNNER',
+          halted: halt.halted,
+          haltLabel: halt.label
+        };
+      });
     }
 
     function speakTop(rows) {
@@ -384,6 +409,7 @@
       let rows = getPmRows();
       if (activeFilter === 'GAP_UP') rows = rows.filter(x => (x.gap ?? -999) > 0);
       if (activeFilter === 'SELL') rows = rows.filter(x => (x.gap ?? 0) < 0 && (x.vol ?? 0) >= 300000);
+      if (activeFilter === 'HALT') rows = rows.filter(x => x.halted);
       rows.sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999));
 
       const srcName = state.pm?.source || 'us-premarket.json';
@@ -397,7 +423,7 @@
       const alerts = document.getElementById('alertList');
 
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="box-sub">لا توجد بيانات مطابقة للفلتر الحالي.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="box-sub">لا توجد بيانات مطابقة للفلتر الحالي.</td></tr>';
         mini.innerHTML = '<div class="mini box-sub">لا توجد عناصر</div>';
         alerts.innerHTML = '<div class="box-sub">لا توجد تنبيهات بريماركت حالياً.</div>';
         document.getElementById('alertCount').textContent = '0';
@@ -406,13 +432,17 @@
 
       tbody.innerHTML = rows.slice(0, 30).map(r => {
         const gCls = (r.gap ?? 0) >= 0 ? 'pos' : 'neg';
-        const kind = r.status === 'LOW_VOL' ? 'vol' : ((r.gap ?? 0) >= 5 ? 'match' : 'near');
+        const kind = r.halted ? 'halt' : (r.status === 'LOW_VOL' ? 'vol' : ((r.gap ?? 0) >= 5 ? 'match' : 'near'));
+        const haltCell = r.halted
+          ? `<a class="lnk" target="_blank" rel="noopener" href="${haltUrl(r.sym)}">${badge(r.haltLabel, 'halt')}</a>`
+          : `<a class="box-sub" target="_blank" rel="noopener" href="${haltUrl(r.sym)}">فحص</a>`;
         return `<tr>
           <td><strong><bdi>${esc(r.sym)}</bdi></strong></td>
           <td><bdi>${fmt(r.price, 2)}</bdi></td>
           <td class="${gCls}"><bdi>${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(2) + '%' : '—'}</bdi></td>
           <td><bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></td>
           <td><bdi>${r.rvol !== null ? r.rvol.toFixed(2) + 'x' : '—'}</bdi></td>
+          <td>${haltCell}</td>
           <td>${badge(r.status, kind)}</td>
           <td><a class="lnk" target="_blank" rel="noopener" href="${tvUrl(r.sym)}">فتح</a></td>
         </tr>`;
@@ -422,13 +452,13 @@
         <div class="mini">
           <div class="sym"><bdi>${esc(r.sym)}</bdi> · <span class="${(r.gap ?? 0) >= 0 ? 'pos' : 'neg'}">${r.gap !== null ? (r.gap >= 0 ? '+' : '') + r.gap.toFixed(1) + '%' : '—'}</span></div>
           <div>السعر: <bdi>${fmt(r.price, 2)}</bdi></div>
-          <div class="box-sub">Vol: <bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi></div>
+          <div class="box-sub">Vol: <bdi>${r.vol !== null ? r.vol.toLocaleString('en-US') : '—'}</bdi>${r.halted ? ' · <span class="neg">HALT</span>' : ''}</div>
         </div>
       `).join('');
 
       alerts.innerHTML = rows.slice(0, 8).map(r => `
-        <div class="alert-item">
-          <div><strong><bdi>${esc(r.sym)}</bdi></strong> Gap <bdi>${r.gap !== null ? r.gap.toFixed(2) + '%' : '—'}</bdi></div>
+        <div class="alert-item ${r.halted ? 'halt' : ''}">
+          <div><strong><bdi>${esc(r.sym)}</bdi></strong> Gap <bdi>${r.gap !== null ? r.gap.toFixed(2) + '%' : '—'}</bdi>${r.halted ? ' · <span class="neg">HALT</span>' : ''}</div>
           <div class="box-sub">RVOL <bdi>${r.rvol !== null ? r.rvol.toFixed(1) + 'x' : '—'}</bdi></div>
         </div>
       `).join('');
