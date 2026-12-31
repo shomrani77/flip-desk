@@ -76,6 +76,12 @@
       color: var(--cyan);
       font-weight: 700;
     }
+    .btn.warn-mode {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: var(--neg);
+      font-weight: 700;
+    }
     .filterbar {
       display: flex;
       flex-wrap: wrap;
@@ -219,7 +225,8 @@
       <span class="box-sub" id="clock">جارٍ المزامنة...</span>
     </div>
     <div class="controls">
-      <button class="btn active" id="voiceBtn" type="button">Voice: ON</button>
+      <button class="btn active" id="voiceBtn" type="button" title="تبديل وضع الصوت: ON / HALT ONLY / OFF">Voice: ON</button>
+      <button class="btn" id="testVoiceBtn" type="button">اختبار صوت</button>
       <button class="btn" id="refreshBtn" type="button">تحديث الآن</button>
       <a class="btn" href="./live.html?v=14">السوق السعودي (Live)</a>
       <a class="btn" href="./quad.html">رادار Quad</a>
@@ -335,8 +342,14 @@
   </div>
 
   <script>
-    let voiceEnabled = true;
-    let lastSpokenStamp = '';
+    // أوضاع الصوت: 'ON' (تنبيهات مختصرة + HALT) | 'HALT' (إيقاف فقط) | 'OFF'
+    const VOICE_MODES = ['ON', 'HALT', 'OFF'];
+    const VOICE_COOLDOWN_MS = 180000; // 3 دقائق بين التنبيهات الصوتية لنفس الصدارة
+
+    let voiceMode = 'ON';
+    let lastSpokenAt = 0;
+    let lastSpokenSig = '';
+    let lastHaltedSigs = new Set();
     let activeFilter = 'ALL';
     let showVolumeCandidates = true;
     let state = { pm: null, quad: null, queues: null };
@@ -408,16 +421,60 @@
       });
     }
 
-    function speakTop(rows) {
-      if (!voiceEnabled || !('speechSynthesis' in window) || !rows.length) return;
-      const stamp = `${state.pm?.updated_at || ''}:${rows[0].sym}:${rows[0].gap ?? ''}`;
-      if (stamp === lastSpokenStamp) return;
-      lastSpokenStamp = stamp;
-      const top = rows.slice(0, 3).map(r => `${r.sym} ${r.gap != null ? r.gap.toFixed(1) + ' percent' : ''}`).join(', ');
+    function playSoftChime(isUrgent = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isUrgent ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isUrgent ? 880 : 620, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(isUrgent ? 0.08 : 0.04, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (isUrgent ? 0.35 : 0.18));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (isUrgent ? 0.36 : 0.2));
+      } catch (_) {}
+    }
+
+    function speakText(text, urgent = false) {
+      if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(`US Pre-Market: ${top}`);
+      const u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
+      u.rate = urgent ? 1.0 : 0.96;
+      playSoftChime(urgent);
       window.speechSynthesis.speak(u);
+    }
+
+    function handleVoiceAlerts(rows, force = false) {
+      if (voiceMode === 'OFF' || !rows.length) return;
+
+      const haltedNow = rows.filter(r => r.halted);
+      const newHalts = haltedNow.filter(r => !lastHaltedSigs.has(`${r.sym}:${r.haltLabel}`));
+      lastHaltedSigs = new Set(haltedNow.map(r => `${r.sym}:${r.haltLabel}`));
+
+      if (newHalts.length) {
+        const names = newHalts.slice(0, 3).map(r => r.sym).join(', ');
+        speakText(`Trading halt alert: ${names}`, true);
+        lastSpokenAt = Date.now();
+        return;
+      }
+
+      if (voiceMode !== 'ON') return;
+
+      const topSig = rows.slice(0, 3).map(r => `${r.sym}:${r.gap != null ? r.gap.toFixed(1) : ''}`).join('|');
+      const now = Date.now();
+      if (!force && topSig === lastSpokenSig && (now - lastSpokenAt) < VOICE_COOLDOWN_MS) return;
+      if (!force && (now - lastSpokenAt) < VOICE_COOLDOWN_MS) return;
+
+      lastSpokenSig = topSig;
+      lastSpokenAt = now;
+      const top = rows.slice(0, 2).map(r => `${r.sym} ${r.gap != null ? r.gap.toFixed(1) + ' percent' : ''}`).join(', ');
+      speakText(`Flip desk: ${top}`, false);
     }
 
     function renderPreMarket() {
@@ -485,7 +542,7 @@
         </div>
       `).join('');
       document.getElementById('alertCount').textContent = String(rows.length);
-      speakTop(rows);
+      handleVoiceAlerts(rows, false);
     }
 
     function renderUsQueues() {
@@ -636,6 +693,14 @@
       document.getElementById('sessionTag').textContent = sessionLabel;
     }
 
+    function updateVoiceButton() {
+      const btn = document.getElementById('voiceBtn');
+      btn.textContent = `Voice: ${voiceMode}`;
+      btn.classList.remove('active', 'warn-mode');
+      if (voiceMode === 'ON') btn.classList.add('active');
+      if (voiceMode === 'HALT') btn.classList.add('warn-mode');
+    }
+
     document.querySelectorAll('[data-ufilter]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeFilter = btn.dataset.ufilter;
@@ -651,14 +716,24 @@
       renderUsQueues();
     });
 
-    document.getElementById('voiceBtn').addEventListener('click', (e) => {
-      voiceEnabled = !voiceEnabled;
-      e.target.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
-      e.target.classList.toggle('active', voiceEnabled);
-      if (voiceEnabled && state.pm) { lastSpokenStamp = ''; renderPreMarket(); }
+    document.getElementById('voiceBtn').addEventListener('click', () => {
+      const idx = VOICE_MODES.indexOf(voiceMode);
+      voiceMode = VOICE_MODES[(idx + 1) % VOICE_MODES.length];
+      updateVoiceButton();
+      if (voiceMode === 'OFF' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      } else if (state.pm) {
+        handleVoiceAlerts(getPmRows(), true);
+      }
+    });
+
+    document.getElementById('testVoiceBtn').addEventListener('click', () => {
+      const top = getPmRows().sort((a, b) => (b.gap ?? -999) - (a.gap ?? -999))[0];
+      speakText(top ? `Test alert: ${top.sym}` : 'Flip desk voice ready', false);
     });
 
     document.getElementById('refreshBtn').addEventListener('click', syncAll);
+    updateVoiceButton();
     syncAll();
     setInterval(syncAll, 60000);
   </script>
