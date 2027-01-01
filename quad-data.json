@@ -1,11 +1,11 @@
 {
-  "updated_at": "2027-01-01T00:36:38Z",
+  "updated_at": "2027-01-01T07:40:55Z",
   "source": "file:out/quad_signals.json+yahoo_closed_watchlist",
   "quad_rule": "sa: all4<20 + green hammer/marubozu | us_buy: s9>20 & s14,s40,s60<20 | us_sell: s9<80 & s14,s40,s60>80",
   "sa_vvm_required": false,
   "sa_deep_coil": true,
   "sa_strict_candle": true,
   "us_vvm_required": true,
-  "rejected_count": 9,
+  "rejected_count": 8,
   "rows": []
 }
